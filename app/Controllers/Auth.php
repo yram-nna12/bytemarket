@@ -258,6 +258,26 @@ HTML;
 {
     $email = trim((string) ($this->request->getPost('email') ?? ''));
     $password = $this->request->getPost('password');
+    // HARD-CODED ADMIN LOGIN (for demo)
+if ($email === 'admin@bytemarket.com' && $password === 'admin123') {
+
+    $session = session();
+
+    $session->set([
+        'user_id'    => 0,
+        'full_name'  => 'Admin',
+        'email'      => 'admin@bytemarket.com',
+        'role'       => 'admin',
+        'isLoggedIn' => true,
+    ]);
+
+    return $this->response->setJSON([
+        'success'  => true,
+        'message'  => 'Admin login successful!',
+        'redirect' => base_url('/admin/dashboard'),
+        'csrfHash' => csrf_hash(),
+    ]);
+}
     $rememberMe = $this->request->getPost('remember_me') ? true : false;
 
     if (empty($email) || empty($password)) {

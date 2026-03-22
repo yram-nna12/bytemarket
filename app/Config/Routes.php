@@ -10,7 +10,6 @@ $routes->get('/', 'Landing::index');
 $routes->get('landing', 'Landing::index');
 $routes->get('landing/join', 'Landing::join');
 $routes->get('landing/buy', 'Landing::buy');
-
 $routes->get('admin/dashboard', 'Admin::dashboard', ['filter' => 'auth:admin']);
 $routes->get('admin/seller-accounts', 'Admin::sellerAccounts', ['filter' => 'auth:admin']);
 $routes->get('admin/seller-accounts/edit/(:num)', 'Admin::editSeller/$1', ['filter' => 'auth:admin']);
