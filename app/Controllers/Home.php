@@ -1,6 +1,9 @@
 <?php
 
 namespace App\Controllers;
+use App\Models\CategoryModel;
+use App\Models\SubcategoryModel;
+use App\Models\ProductModel;
 
 class Home extends BaseController
 {
@@ -17,7 +20,7 @@ class Home extends BaseController
         $searchQueryLower = strtolower($searchQuery);
 
         $rows = $this->fetchActiveProductRows(200);
-        $filterOptions = $this->buildFilterOptions($rows);
+        $filterOptions = $this->buildFilterOptions($rows, $selectedTopCategory);
 
         if (!isset($filterOptions['top_categories'][$selectedTopCategory])) {
             $selectedTopCategory = 'all';
@@ -65,7 +68,7 @@ class Home extends BaseController
         $searchQueryLower = strtolower($searchQuery);
 
         $rows = $this->fetchActiveProductRows(200);
-        $filterOptions = $this->buildFilterOptions($rows);
+        $filterOptions = $this->buildFilterOptions($rows, $selectedTopCategory);
 
         if (!isset($filterOptions['top_categories'][$selectedTopCategory])) {
             $selectedTopCategory = 'all';
@@ -287,70 +290,74 @@ class Home extends BaseController
     }
 
     private function collectProducts(array $rows, string $selectedTopCategory, string $selectedGroup, string $searchQueryLower): array
-    {
-        $authModel = new \App\Models\AuthModel();
-        $feedbackModel = new \App\Models\ProductFeedbackModel();
+{
+    $authModel = new \App\Models\AuthModel();
+    $feedbackModel = new \App\Models\ProductFeedbackModel();
 
-        $productIds = array_values(array_filter(array_map(static fn(array $row): int => (int) ($row['id'] ?? 0), $rows), static fn(int $id): bool => $id > 0));
-        $ratingSummaryMap = $feedbackModel->getRatingSummaryMap($productIds);
-        $sellerCache = [];
+    $productIds = array_values(array_filter(
+        array_map(static fn(array $row): int => (int) ($row['id'] ?? 0), $rows),
+        static fn(int $id): bool => $id > 0
+    ));
 
-        $products = [];
-        foreach ($rows as $row) {
-            $status = strtolower(trim((string) ($row['status'] ?? 'active')));
-            if ($status !== '' && $status !== 'active') {
-                continue;
-            }
+    $ratingSummaryMap = $feedbackModel->getRatingSummaryMap($productIds);
+    $sellerCache = [];
 
-            $sellerId = (int) ($row['seller_id'] ?? 0);
-            if (!array_key_exists($sellerId, $sellerCache)) {
-                $sellerUser = $sellerId > 0 ? $authModel->getUserById($sellerId) : null;
-                $sellerCache[$sellerId] = trim((string) ($sellerUser['full_name'] ?? 'MCreateArts'));
-            }
-
-            $title = trim((string) ($row['title'] ?? 'Untitled Product'));
-            $description = trim((string) ($row['description'] ?? ''));
-            $categoryLabel = trim((string) ($row['category'] ?? 'Presentation Slides'));
-            $categorySlug = strtolower(str_replace(['&', ' '], ['and', '-'], $categoryLabel));
-            $sellerName = $sellerCache[$sellerId] ?: 'MCreateArts';
-
-            if ($searchQueryLower !== '') {
-                $searchHaystack = strtolower(trim($title . ' ' . $description . ' ' . $categoryLabel . ' ' . $sellerName));
-                if (!str_contains($searchHaystack, $searchQueryLower)) {
-                    continue;
-                }
-            }
-
-            $group = $this->resolveProductGroup($title, $description, $categoryLabel);
-            if ($selectedGroup !== 'all' && $selectedGroup !== $group) {
-                continue;
-            }
-
-            $topCategory = $this->resolveTopCategory($title, $description, $categoryLabel);
-            if ($selectedTopCategory !== '' && $selectedTopCategory !== 'all' && $topCategory !== $selectedTopCategory) {
-                continue;
-            }
-
-            $thumbPath = $this->extractPrimaryPath((string) ($row['preview_path'] ?? ''));
-            $thumbUrl = $thumbPath !== '' ? base_url(ltrim($thumbPath, '/')) : null;
-
-            $platform = str_contains(strtolower($title . ' ' . $description), 'canva') ? 'Canva' : 'PowerPoint';
-
-            $products[] = [
-                'id' => (int) ($row['id'] ?? 0),
-                'title' => $title,
-                'seller' => $sellerName,
-                'thumbnail_url' => $thumbUrl,
-                'platform' => $platform,
-                'rating' => (float) ($ratingSummaryMap[(int) ($row['id'] ?? 0)]['average'] ?? 0.0),
-                'reviews' => (int) ($ratingSummaryMap[(int) ($row['id'] ?? 0)]['count'] ?? 0),
-                'group' => $group,
-                'category_slug' => $categorySlug,
-            ];
+    $products = [];
+    foreach ($rows as $row) {
+        $status = strtolower(trim((string) ($row['status'] ?? 'active')));
+        if ($status !== '' && $status !== 'active') {
+            continue;
         }
 
-        return $products;
+        $sellerId = (int) ($row['seller_id'] ?? 0);
+        if (!array_key_exists($sellerId, $sellerCache)) {
+            $sellerUser = $sellerId > 0 ? $authModel->getUserById($sellerId) : null;
+            $sellerCache[$sellerId] = trim((string) ($sellerUser['full_name'] ?? 'MCreateArts'));
+        }
+
+        $title = trim((string) ($row['title'] ?? 'Untitled Product'));
+        $description = trim((string) ($row['description'] ?? ''));
+        $categoryName = trim((string) ($row['category_name'] ?? ''));
+        $categorySlug = trim((string) ($row['category_slug'] ?? ''));
+        $subcategoryName = trim((string) ($row['subcategory_name'] ?? ''));
+        $subcategorySlug = trim((string) ($row['subcategory_slug'] ?? ''));
+        $sellerName = $sellerCache[$sellerId] ?: 'MCreateArts';
+
+        if ($searchQueryLower !== '') {
+            $searchHaystack = strtolower(trim($title . ' ' . $description . ' ' . $categoryName . ' ' . $subcategoryName . ' ' . $sellerName));
+            if (!str_contains($searchHaystack, $searchQueryLower)) {
+                continue;
+            }
+        }
+
+        if ($selectedTopCategory !== 'all' && $selectedTopCategory !== '' && $categorySlug !== $selectedTopCategory) {
+            continue;
+        }
+
+        if ($selectedGroup !== 'all' && $selectedGroup !== '' && $subcategorySlug !== $selectedGroup) {
+            continue;
+        }
+
+        $thumbPath = $this->extractPrimaryPath((string) ($row['preview_path'] ?? ''));
+        $thumbUrl = $thumbPath !== '' ? base_url(ltrim($thumbPath, '/')) : null;
+
+        $platform = str_contains(strtolower($title . ' ' . $description), 'canva') ? 'Canva' : 'PowerPoint';
+
+        $products[] = [
+            'id' => (int) ($row['id'] ?? 0),
+            'title' => $title,
+            'seller' => $sellerName,
+            'thumbnail_url' => $thumbUrl,
+            'platform' => $platform,
+            'rating' => (float) ($ratingSummaryMap[(int) ($row['id'] ?? 0)]['average'] ?? 0.0),
+            'reviews' => (int) ($ratingSummaryMap[(int) ($row['id'] ?? 0)]['count'] ?? 0),
+            'category_slug' => $categorySlug,
+            'subcategory_slug' => $subcategorySlug,
+        ];
     }
+
+    return $products;
+}
 
     /**
      * Computes which top-category slugs and group slugs currently have
@@ -359,56 +366,44 @@ class Home extends BaseController
      * - available_tops  : respects group + query filters (ignores top filter)
      * - available_groups: respects top  + query filters (ignores group filter)
      */
-    private function computeAvailability(array $rows, string $topFilter, string $groupFilter, string $queryLower): array
-    {
-        $availableTops   = [];
-        $availableGroups = [];
+   private function computeAvailability(array $rows, string $topFilter, string $groupFilter, string $queryLower): array
+{
+    $availableTops = ['all' => true];
+    $availableGroups = ['all' => true];
 
-        foreach ($rows as $row) {
-            $status = strtolower(trim((string) ($row['status'] ?? 'active')));
-            if ($status !== '' && $status !== 'active') {
+    foreach ($rows as $row) {
+        $title = trim((string) ($row['title'] ?? ''));
+        $description = trim((string) ($row['description'] ?? ''));
+        $categoryName = trim((string) ($row['category_name'] ?? ''));
+        $subcategoryName = trim((string) ($row['subcategory_name'] ?? ''));
+        $categorySlug = trim((string) ($row['category_slug'] ?? ''));
+        $subcategorySlug = trim((string) ($row['subcategory_slug'] ?? ''));
+
+        if ($queryLower !== '') {
+            $haystack = strtolower($title . ' ' . $description . ' ' . $categoryName . ' ' . $subcategoryName);
+            if (!str_contains($haystack, $queryLower)) {
                 continue;
             }
+        }
 
-            $title         = trim((string) ($row['title'] ?? ''));
-            $description   = trim((string) ($row['description'] ?? ''));
-            $categoryLabel = trim((string) ($row['category'] ?? 'Presentation Slides'));
-
-            if ($queryLower !== '') {
-                $haystack = strtolower($title . ' ' . $description . ' ' . $categoryLabel);
-                if (!str_contains($haystack, $queryLower)) {
-                    continue;
-                }
-            }
-
-            $group       = $this->resolveProductGroup($title, $description, $categoryLabel);
-            $topCategory = $this->resolveTopCategory($title, $description, $categoryLabel);
-
-            // Available tops: categories that have products in the current GROUP
-            if ($groupFilter === 'all' || $groupFilter === $group) {
-                $availableTops[$topCategory] = true;
-            }
-
-            // Available groups: groups that have products in the current TOP
-            if ($topFilter === '' || $topFilter === 'all' || $topFilter === $topCategory) {
-                $availableGroups[$group] = true;
+        if ($groupFilter === 'all' || $groupFilter === $subcategorySlug) {
+            if ($categorySlug !== '') {
+                $availableTops[$categorySlug] = true;
             }
         }
 
-        if (!empty($availableTops)) {
-            $availableTops['all'] = true;
+        if ($topFilter === 'all' || $topFilter === $categorySlug) {
+            if ($subcategorySlug !== '') {
+                $availableGroups[$subcategorySlug] = true;
+            }
         }
-
-        // 'all' is always selectable when any group has products
-        if (!empty($availableGroups)) {
-            $availableGroups['all'] = true;
-        }
-
-        return [
-            'available_tops'   => array_values(array_keys($availableTops)),
-            'available_groups' => array_values(array_keys($availableGroups)),
-        ];
     }
+
+    return [
+        'available_tops' => array_values(array_keys($availableTops)),
+        'available_groups' => array_values(array_keys($availableGroups)),
+    ];
+}
 
     private function resolveProductGroup(string $title, string $description, string $category): string
     {
@@ -476,52 +471,57 @@ class Home extends BaseController
     }
 
     private function fetchActiveProductRows(int $limit = 200): array
-    {
-        $productModel = new \App\Models\ProductModel();
-        $rows = $productModel->orderBy('created_at', 'DESC')->findAll($limit);
+{
+    $productModel = new ProductModel();
 
-        return array_values(array_filter($rows, static function (array $row): bool {
-            $status = strtolower(trim((string) ($row['status'] ?? 'active')));
-            return $status === '' || $status === 'active';
-        }));
+    $rows = $productModel
+        ->select('products.*, categories.name AS category_name, categories.slug AS category_slug, subcategories.name AS subcategory_name, subcategories.slug AS subcategory_slug')
+        ->join('categories', 'categories.id = products.category_id', 'left')
+        ->join('subcategories', 'subcategories.id = products.subcategory_id', 'left')
+        ->orderBy('products.created_at', 'DESC')
+        ->findAll($limit);
+
+    return array_values(array_filter($rows, static function (array $row): bool {
+        $status = strtolower(trim((string) ($row['status'] ?? 'active')));
+        return $status === '' || $status === 'active';
+    }));
+}
+
+    private function buildFilterOptions(array $rows, string $selectedTopCategory = 'all'): array
+{
+    $categoryModel = new CategoryModel();
+    $subcategoryModel = new SubcategoryModel();
+
+    $topCategories = ['all' => 'All Products'];
+    $groupOptions = ['all' => 'All Types'];
+
+    $categories = $categoryModel->orderBy('name', 'ASC')->findAll();
+    foreach ($categories as $category) {
+        $topCategories[$category['slug']] = $category['name'];
     }
 
-    private function buildFilterOptions(array $rows): array
-    {
-        $topCategories = ['all' => 'All Products'];
-        $groupOptions = ['all' => 'All Types'];
+    if ($selectedTopCategory !== 'all' && $selectedTopCategory !== '') {
+        $selectedCategory = $categoryModel->where('slug', $selectedTopCategory)->first();
 
-        foreach ($rows as $row) {
-            $title = trim((string) ($row['title'] ?? ''));
-            $description = trim((string) ($row['description'] ?? ''));
-            $category = trim((string) ($row['category'] ?? ''));
+        if ($selectedCategory) {
+            $groupOptions = ['all' => 'All Types'];
 
-            $topSlug = $this->resolveTopCategory($title, $description, $category);
-            if ($topSlug !== '' && !isset($topCategories[$topSlug])) {
-                $topCategories[$topSlug] = $category !== '' ? $category : $this->slugToLabel($topSlug);
-            }
+            $subcategories = $subcategoryModel
+                ->where('category_id', $selectedCategory['id'])
+                ->orderBy('name', 'ASC')
+                ->findAll();
 
-            $groupSlug = $this->resolveProductGroup($title, $description, $category);
-            if ($groupSlug !== '' && !isset($groupOptions[$groupSlug])) {
-                $groupOptions[$groupSlug] = $this->slugToLabel($groupSlug);
+            foreach ($subcategories as $subcategory) {
+                $groupOptions[$subcategory['slug']] = $subcategory['name'];
             }
         }
-
-        $dynamicTops = $topCategories;
-        unset($dynamicTops['all']);
-        uasort($dynamicTops, static fn(string $a, string $b): int => strnatcasecmp($a, $b));
-        $topCategories = ['all' => 'All Products'] + $dynamicTops;
-
-        $dynamicGroups = $groupOptions;
-        unset($dynamicGroups['all']);
-        uasort($dynamicGroups, static fn(string $a, string $b): int => strnatcasecmp($a, $b));
-        $groupOptions = ['all' => 'All Types'] + $dynamicGroups;
-
-        return [
-            'top_categories' => $topCategories,
-            'group_options' => $groupOptions,
-        ];
     }
+
+    return [
+        'top_categories' => $topCategories,
+        'group_options' => $groupOptions,
+    ];
+}
 
     private function slugifyFilterValue(string $value): string
     {
