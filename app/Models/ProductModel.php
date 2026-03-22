@@ -15,6 +15,8 @@ class ProductModel extends BaseModel
         'how_it_works',
         'price',
         'category',
+        'category_id',
+        'subcategory_id',
         'file_path',
         'preview_path',
         'redirect_url',
