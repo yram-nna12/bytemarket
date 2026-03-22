@@ -11,6 +11,8 @@ $routes->get('landing', 'Landing::index');
 $routes->get('landing/join', 'Landing::join');
 $routes->get('landing/buy', 'Landing::buy');
 
+$routes->get('admin/dashboard', 'Admin::dashboard', ['filter' => 'auth:admin']);
+
 // Home page with product marketplace
 $routes->get('home', 'Home::index');
 $routes->get('home/search', 'Home::search');
