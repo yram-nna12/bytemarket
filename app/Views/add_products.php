@@ -29,7 +29,6 @@
             padding-top: 80px;
         }
 
-        /* === MAIN CONTAINER === */
         .add-products-wrapper {
             max-width: 900px;
             margin: 0 auto;
@@ -68,7 +67,6 @@
             stroke-linejoin: round;
         }
 
-        /* === PAGE TITLE === */
         .page-title {
             font-size: 32px;
             font-weight: 700;
@@ -79,7 +77,6 @@
             gap: 12px;
         }
 
-        /* === FORM SECTION === */
         .form-section {
             margin-bottom: 32px;
         }
@@ -99,7 +96,6 @@
             display: block;
         }
 
-        /* === FORM INPUTS === */
         .form-group {
             margin-bottom: 24px;
         }
@@ -147,15 +143,11 @@
             font-family: 'Poppins', Arial, sans-serif;
         }
 
-        .form-group textarea::placeholder {
-            color: #999999;
-        }
-
+        .form-group textarea::placeholder,
         .form-group input::placeholder {
             color: #999999;
         }
 
-        /* === THUMBNAIL SECTION === */
         .thumbnail-section {
             margin-bottom: 32px;
         }
@@ -315,7 +307,6 @@
             background: rgba(0, 0, 0, 0.85);
         }
 
-        /* === ASSETS SECTION === */
         .assets-section {
             margin-bottom: 32px;
         }
@@ -393,7 +384,6 @@
             margin-top: 12px;
         }
 
-        /* === PRICE SECTION === */
         .price-section {
             margin-bottom: 32px;
         }
@@ -426,7 +416,6 @@
             padding-left: 36px;
         }
 
-        /* === BUTTONS SECTION === */
         .button-group {
             display: flex;
             gap: 16px;
@@ -484,7 +473,6 @@
             text-decoration: none;
         }
 
-        /* === VALIDATION MODAL === */
         .validation-modal {
             position: fixed;
             inset: 0;
@@ -592,7 +580,6 @@
             background: #fff7f7 !important;
         }
 
-        /* === RESPONSIVE DESIGN === */
         @media (max-width: 768px) {
             .add-products-wrapper {
                 padding: 24px 16px;
@@ -691,19 +678,17 @@
             Back
         </a>
 
-        <!-- Page Title -->
         <h1 class="page-title">
             <i class="fas fa-cube"></i> Add Products
         </h1>
+
         <p style="margin: 8px 0 20px; color: #5f6b7a; font-size: 14px;">
-            Category is automatically classified from your product content when you publish.
+            Select the main category and subcategory that best match your product.
         </p>
 
-        <!-- Add Products Form -->
         <form id="addProductsForm" method="POST" action="<?= base_url('products/save') ?>" enctype="multipart/form-data" novalidate>
             <?= csrf_field() ?>
-            
-            <!-- Product Name -->
+
             <div class="form-section">
                 <div class="form-group">
                     <label for="productName">Product Name</label>
@@ -718,7 +703,27 @@
                 </div>
             </div>
 
-            <!-- Product Description -->
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="categoryId">Category</label>
+                    <select id="categoryId" name="category_id" required>
+                        <option value="">Select category</option>
+                        <?php foreach (($categories ?? []) as $category): ?>
+                            <option value="<?= esc($category['id']) ?>" <?= old('category_id') == $category['id'] ? 'selected' : '' ?>>
+                                <?= esc($category['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="subcategoryId">Subcategory</label>
+                    <select id="subcategoryId" name="subcategory_id" required>
+                        <option value="">Select subcategory</option>
+                    </select>
+                </div>
+            </div>
+
             <div class="form-section">
                 <div class="form-group">
                     <label for="productDescription">Product Description</label>
@@ -732,7 +737,6 @@
                 </div>
             </div>
 
-            <!-- Product Feature -->
             <div class="form-section">
                 <div class="form-group">
                     <label for="productFeature">Product Feature</label>
@@ -746,7 +750,6 @@
                 </div>
             </div>
 
-            <!-- How It Works -->
             <div class="form-section">
                 <div class="form-group">
                     <label for="howItWorks">How it works</label>
@@ -760,11 +763,10 @@
                 </div>
             </div>
 
-            <!-- Thumbnail Section -->
             <div class="thumbnail-section">
                 <label class="thumbnail-label">Thumbnail</label>
                 <span class="thumbnail-hint">Maximum of 10. Used as representation for your selling product.</span>
-                
+
                 <div class="upload-box" id="uploadBox">
                     <div class="upload-icon">
                         <i class="fas fa-image"></i>
@@ -779,20 +781,18 @@
                         class="upload-input" 
                         accept="image/*" 
                         multiple
-                            required
+                        required
                         aria-label="Upload product thumbnail images">
                 </div>
 
                 <div class="image-preview-container" id="imagePreviewContainer"></div>
             </div>
 
-            <!-- Assets Section -->
             <div class="assets-section">
                 <div class="form-section-title">Assets</div>
                 <span class="section-description">Choose how buyers will access your product after payment: URL or file upload.</span>
                 <input type="hidden" name="asset_delivery_type" id="assetDeliveryType" value="<?= esc($assetModeOld, 'attr') ?>">
 
-                <!-- Redirect to URL Option -->
                 <div class="asset-option" id="redirectOption">
                     <div class="asset-header">
                         <button type="button" class="toggle-switch" id="redirectToggle" aria-label="Toggle redirect to URL">
@@ -810,7 +810,6 @@
                     </div>
                 </div>
 
-                <!-- Upload File Option -->
                 <div class="asset-option" id="uploadOption">
                     <div class="asset-header">
                         <button type="button" class="toggle-switch" id="uploadToggle" aria-label="Toggle file upload">
@@ -839,7 +838,6 @@
                 </div>
             </div>
 
-            <!-- Price Section -->
             <div class="price-section">
                 <label class="price-label">Price</label>
                 <div class="price-input-wrapper">
@@ -856,7 +854,6 @@
                 </div>
             </div>
 
-            <!-- Buttons -->
             <div class="button-group">
                 <a href="<?= base_url('products') ?>" class="btn btn-secondary">
                     <i class="fas fa-arrow-left"></i> Previous
@@ -888,7 +885,10 @@
     </div>
 
     <script>
-        // ==== THUMBNAIL UPLOAD HANDLING ====
+        const categorySelect = document.getElementById('categoryId');
+        const subcategorySelect = document.getElementById('subcategoryId');
+        const oldSubcategoryId = '<?= esc((string) old('subcategory_id')) ?>';
+
         const uploadBox = document.getElementById('uploadBox');
         const thumbnailInput = document.getElementById('thumbnailInput');
         const imagePreviewContainer = document.getElementById('imagePreviewContainer');
@@ -900,15 +900,12 @@
             thumbnailInput.files = dataTransfer.files;
         }
 
-        // Click to upload
         uploadBox.addEventListener('click', () => thumbnailInput.click());
 
-        // Handle file selection
         thumbnailInput.addEventListener('change', (e) => {
             handleFiles(e.target.files);
         });
 
-        // Drag and drop
         uploadBox.addEventListener('dragover', (e) => {
             e.preventDefault();
             uploadBox.classList.add('dragover');
@@ -925,7 +922,6 @@
         });
 
         function handleFiles(fileList) {
-            // Limit to 10 files total
             if (files.length >= 10) {
                 alert('Maximum 10 images allowed');
                 return;
@@ -961,7 +957,6 @@
                         `;
                         imagePreviewContainer.appendChild(preview);
 
-                        // Remove image
                         preview.querySelector('.image-remove').addEventListener('click', (e) => {
                             e.preventDefault();
                             preview.remove();
@@ -976,7 +971,6 @@
             syncThumbnailInputFiles();
         }
 
-        // ==== ASSET TOGGLES ====
         const redirectToggle = document.getElementById('redirectToggle');
         const uploadToggle = document.getElementById('uploadToggle');
         const redirectOption = document.getElementById('redirectOption');
@@ -1076,14 +1070,12 @@
 
         setAssetMode(assetDeliveryTypeInput.value || 'file', false);
 
-        // File upload box click
         fileUploadBox.addEventListener('click', () => fileInput.click());
 
         fileInput.addEventListener('change', (e) => {
             renderFilePreviews(e.target.files);
         });
 
-        // File drag and drop
         fileUploadBox.addEventListener('dragover', (e) => {
             e.preventDefault();
             fileUploadBox.classList.add('dragover');
@@ -1100,7 +1092,44 @@
             renderFilePreviews(e.dataTransfer.files);
         });
 
-        // ==== FORM VALIDATION ====
+        async function loadSubcategories(categoryId, selectedSubcategory = '') {
+            subcategorySelect.innerHTML = '<option value="">Loading...</option>';
+
+            if (!categoryId) {
+                subcategorySelect.innerHTML = '<option value="">Select subcategory</option>';
+                return;
+            }
+
+            try {
+                const response = await fetch('<?= base_url('products/subcategories') ?>/' + categoryId);
+                const items = await response.json();
+
+                subcategorySelect.innerHTML = '<option value="">Select subcategory</option>';
+
+                items.forEach((item) => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+
+                    if (String(selectedSubcategory) === String(item.id)) {
+                        option.selected = true;
+                    }
+
+                    subcategorySelect.appendChild(option);
+                });
+            } catch (error) {
+                subcategorySelect.innerHTML = '<option value="">Failed to load subcategories</option>';
+            }
+        }
+
+        categorySelect?.addEventListener('change', function () {
+            loadSubcategories(this.value);
+        });
+
+        if (categorySelect && categorySelect.value) {
+            loadSubcategories(categorySelect.value, oldSubcategoryId);
+        }
+
         const form = document.getElementById('addProductsForm');
         const validationModal = document.getElementById('validationModal');
         const validationIssueList = document.getElementById('validationIssueList');
@@ -1119,9 +1148,7 @@
         }
 
         function focusField(target) {
-            if (!target) {
-                return;
-            }
+            if (!target) return;
 
             if (typeof target.scrollIntoView === 'function') {
                 target.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1180,6 +1207,8 @@
             const howItWorksField = document.getElementById('howItWorks');
             const priceField = document.querySelector('input[name="price"]');
             const redirectUrlField = redirectUrlInput;
+            const categoryField = document.getElementById('categoryId');
+            const subcategoryField = document.getElementById('subcategoryId');
 
             const name = productNameField.value.trim();
             const description = productDescriptionField.value.trim();
@@ -1195,6 +1224,14 @@
 
             if (!name) {
                 issues.push({ message: 'Product Name is required.', field: productNameField });
+            }
+
+            if (!categoryField.value) {
+                issues.push({ message: 'Category is required.', field: categoryField });
+            }
+
+            if (!subcategoryField.value) {
+                issues.push({ message: 'Subcategory is required.', field: subcategoryField });
             }
 
             if (!description) {
@@ -1217,9 +1254,8 @@
                 if (!redirectUrl) {
                     issues.push({ message: 'Redirect URL is required when URL mode is selected.', field: redirectUrlField });
                 } else {
-                    let parsedUrl;
                     try {
-                        parsedUrl = new URL(redirectUrl);
+                        const parsedUrl = new URL(redirectUrl);
                         if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
                             issues.push({ message: 'Redirect URL must start with http:// or https://.', field: redirectUrlField });
                         }
@@ -1248,17 +1284,16 @@
                 return;
             }
 
-            // TODO: Integrate with backend to handle file uploads
             console.log('Form data ready for submission');
         });
 
-        // Cancel button reset
         document.querySelector('button[type="reset"]').addEventListener('click', (e) => {
             if (confirm('Are you sure you want to cancel? All changes will be lost.')) {
                 imagePreviewContainer.innerHTML = '';
                 filePreviewContainer.innerHTML = '';
                 files.length = 0;
                 setAssetMode('file');
+                subcategorySelect.innerHTML = '<option value="">Select subcategory</option>';
             } else {
                 e.preventDefault();
             }
