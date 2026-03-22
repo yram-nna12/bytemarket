@@ -123,7 +123,7 @@ class Auth extends BaseController
             return $this->response->setJSON([
                 'success' => true,
                 'message' => 'Registration successful! Welcome to ByteMarket.',
-                'redirect' => base_url('/dashboard')
+                'redirect' => base_url('/home')
             ]);
         } catch (\Exception $e) {
             log_message('error', 'Registration exception: ' . $e->getMessage());
@@ -207,7 +207,7 @@ class Auth extends BaseController
                             </div>
 
                             <div style="text-align:center;">
-                                <a href="{$siteUrl}dashboard" style="display:inline-block;background:#2f80d0;color:#fff;text-decoration:none;padding:13px 34px;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:0.4px;">Go to Dashboard</a>
+                                <a href="{$siteUrl}home" style="display:inline-block;background:#2f80d0;color:#fff;text-decoration:none;padding:13px 34px;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:0.4px;">Go to Dashboard</a>
                             </div>
                         </td>
                     </tr>
