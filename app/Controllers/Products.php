@@ -76,16 +76,17 @@ class Products extends BaseController
         $productRows = $productModel->getSellerProducts($sellerId);
 
         $selectedCategory = strtolower(trim((string) ($this->request->getGet('category') ?? 'all')));
-        if ($selectedCategory !== '' && $selectedCategory !== 'all') {
-            $productRows = array_values(array_filter(
-                $productRows,
-                static fn(array $row): bool => strtolower((string) ($row['category'] ?? '')) === $selectedCategory
-            ));
-        }
+if ($selectedCategory !== '' && $selectedCategory !== 'all') {
+    $productRows = array_values(array_filter(
+        $productRows,
+        static fn(array $row): bool => strtolower((string) ($row['category_name'] ?? '')) === $selectedCategory
+    ));
+}
 
         $products = array_map(function (array $product): array {
             $createdAt = $product['created_at'] ?? null;
-            $category = trim((string) ($product['category'] ?? ''));
+            $category = trim((string) ($product['category_name'] ?? ''));
+$subcategory = trim((string) ($product['subcategory_name'] ?? ''));
             $thumbnailPaths = $this->parsePathCollection((string) ($product['preview_path'] ?? ''));
             $primaryThumbnail = !empty($thumbnailPaths) ? $thumbnailPaths[count($thumbnailPaths) - 1] : null;
 
@@ -93,7 +94,9 @@ class Products extends BaseController
                 'id' => $product['id'] ?? null,
                 'product_name' => $product['title'] ?? 'Untitled Product',
                 'description' => $product['description'] ?? '',
-                'category' => $category !== '' ? $category : 'General',
+                'category' => $category !== ''
+    ? ($subcategory !== '' ? $category . ' > ' . $subcategory : $category)
+    : 'General',
                 'published_date' => $createdAt,
                 'published_display' => !empty($createdAt) ? date('n/j/y', strtotime((string) $createdAt)) : 'N/A',
                 'price' => $product['price'] ?? 0,
