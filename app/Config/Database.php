@@ -28,7 +28,7 @@ class Database extends Config
     'DSN'          => '',
     'hostname'     => 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com',
     'username'     => '2md3osc6ohXZWYE.root',
-    'password'     => 'YOUR_PASSWORD_HERE',
+    'password'     => '8MgELVpbPWyde6Ct',
     'database'     => 'test',
     'DBDriver'     => 'MySQLi',
     'DBPrefix'     => '',
