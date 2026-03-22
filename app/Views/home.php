@@ -374,7 +374,7 @@
 ?>
     <div class="home-shell" id="homeShell">
         <nav class="top-categories" aria-label="Main categories">
-            <ul class="top-categories-list">
+            <ul class="top-categories-list" id="topCategoriesList">
                 <?php foreach ($topCategories as $slug => $label): ?>
                     <li>
                         <a
@@ -394,7 +394,7 @@
             <aside class="filters-panel" aria-label="Sidebar filters">
                 <button type="button" class="filter-toggle" id="toggleFiltersBtn">Hide Filters</button>
 
-                <div class="filter-list">
+                <div class="filter-list" id="filterList">
                     <?php foreach ($groupOptions as $slug => $label): ?>
                         <a
                             href="<?= base_url('home?top=' . urlencode($selectedTopCategory) . '&group=' . urlencode($slug)) ?>"
@@ -452,6 +452,8 @@
         const toggleFiltersBtn = document.getElementById('toggleFiltersBtn');
         const showFiltersBtn = document.getElementById('showFiltersBtn');
         const cardsGrid = document.getElementById('cardsGrid');
+        const topCategoriesList = document.getElementById('topCategoriesList');
+        const filterList = document.getElementById('filterList');
         const svgPlaceholder = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 640 360%22%3E%3Crect width=%22640%22 height=%22360%22 fill=%22%23dae3f2%22/%3E%3Ctext x=%22320%22 y=%22188%22 text-anchor=%22middle%22 fill=%22%236b7280%22 font-size=%2230%22 font-family=%22Arial,sans-serif%22%3ETemplate%3C/text%3E%3C/svg%3E';
 
         // Track current filter state so partial changes (e.g. only switching group)
@@ -507,6 +509,41 @@
             cardsGrid.innerHTML = products.map(renderProductCard).join('');
         }
 
+        function renderTopCategories(topCategories, selectedTop) {
+    if (!topCategoriesList || !topCategories) return;
+
+    topCategoriesList.innerHTML = Object.entries(topCategories).map(([slug, label]) => `
+        <li>
+            <a
+                href="<?= base_url('home') ?>?top=${encodeURIComponent(slug)}"
+                class="top-cat-link ${selectedTop === slug ? 'active' : ''}"
+                ${selectedTop === slug ? 'aria-current="page"' : ''}
+                data-top="${escapeHtml(slug)}"
+            >
+                ${escapeHtml(label)}
+            </a>
+        </li>
+    `).join('');
+
+    bindTopCategoryLinks();
+}
+
+function renderGroupOptions(groupOptions, selectedTop, selectedGroup) {
+    if (!filterList || !groupOptions) return;
+
+    filterList.innerHTML = Object.entries(groupOptions).map(([slug, label]) => `
+        <a
+            href="<?= base_url('home') ?>?top=${encodeURIComponent(selectedTop)}&group=${encodeURIComponent(slug)}"
+            class="filter-link ${selectedGroup === slug ? 'active' : ''}"
+            data-group="${escapeHtml(slug)}"
+        >
+            ${escapeHtml(label)}
+        </a>
+    `).join('');
+
+    bindGroupLinks();
+}
+
         function updateActiveStates(top, group) {
             document.querySelectorAll('.top-cat-link').forEach((link) => {
                 const active = link.dataset.top === top;
@@ -557,12 +594,13 @@
                 if (!payload?.success || !payload?.data) throw new Error();
 
                 renderProducts(payload.data.products || []);
-                updateActiveStates(top, group);
-                updateAvailability(payload.data.available_tops || [], payload.data.available_groups || []);
+renderTopCategories(payload.data.topCategories || {}, payload.data.selectedTopCategory || top);
+renderGroupOptions(payload.data.groupOptions || {}, payload.data.selectedTopCategory || top, payload.data.selectedGroup || group);
+updateAvailability(payload.data.available_tops || [], payload.data.available_groups || []);
 
-                currentTop   = top;
-                currentGroup = group;
-                currentQuery = query;
+currentTop   = payload.data.selectedTopCategory || top;
+currentGroup = payload.data.selectedGroup || group;
+currentQuery = query;
 
                 const url = new URL('<?= base_url('home') ?>', window.location.origin);
                 if (top)   url.searchParams.set('top',   top);
@@ -590,20 +628,26 @@
         }
 
         // --- Top-category tab clicks ---
-        document.querySelectorAll('.top-cat-link').forEach((link) => {
-    link.addEventListener('click', (e) => {
-        e.preventDefault();
-        ajaxLoad(link.dataset.top, 'all', currentQuery);
-    });
-});
-
-        // --- Left-panel group filter clicks ---
-        document.querySelectorAll('.filter-link').forEach((link) => {
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                ajaxLoad(currentTop, link.dataset.group, currentQuery);
-            });
+        dfunction bindTopCategoryLinks() {
+    document.querySelectorAll('.top-cat-link').forEach((link) => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            ajaxLoad(link.dataset.top, 'all', currentQuery);
         });
+    });
+}
+
+function bindGroupLinks() {
+    document.querySelectorAll('.filter-link').forEach((link) => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            ajaxLoad(currentTop, link.dataset.group, currentQuery);
+        });
+    });
+}
+
+bindTopCategoryLinks();
+bindGroupLinks();
 
         // --- Browser back / forward ---
         window.addEventListener('popstate', (e) => {
