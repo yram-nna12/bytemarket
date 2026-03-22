@@ -591,11 +591,11 @@
 
         // --- Top-category tab clicks ---
         document.querySelectorAll('.top-cat-link').forEach((link) => {
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                ajaxLoad(link.dataset.top, currentGroup, currentQuery);
-            });
-        });
+    link.addEventListener('click', (e) => {
+        e.preventDefault();
+        ajaxLoad(link.dataset.top, 'all', currentQuery);
+    });
+});
 
         // --- Left-panel group filter clicks ---
         document.querySelectorAll('.filter-link').forEach((link) => {
