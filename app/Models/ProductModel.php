@@ -31,8 +31,11 @@ class ProductModel extends BaseModel
 
     public function getSellerProducts(int $sellerId): array
     {
-        return $this->where('seller_id', $sellerId)
-            ->orderBy('created_at', 'DESC')
+        return $this->select('products.*, categories.name AS category_name, subcategories.name AS subcategory_name')
+            ->join('categories', 'categories.id = products.category_id', 'left')
+            ->join('subcategories', 'subcategories.id = products.subcategory_id', 'left')
+            ->where('products.seller_id', $sellerId)
+            ->orderBy('products.created_at', 'DESC')
             ->findAll();
     }
 }
