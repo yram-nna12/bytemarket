@@ -11,15 +11,21 @@ $routes->get('landing', 'Landing::index');
 $routes->get('landing/join', 'Landing::join');
 $routes->get('landing/buy', 'Landing::buy');
 
-$routes->get('admin/dashboard', 'Admin::dashboard');
-$routes->get('admin/seller-accounts', 'Admin::sellerAccounts');
-$routes->get('admin/seller-accounts/edit/(:num)', 'Admin::editSeller/$1');
+$routes->get('admin/dashboard', 'Admin::dashboard', ['filter' => 'auth:admin']);
+$routes->get('admin/seller-accounts', 'Admin::sellerAccounts', ['filter' => 'auth:admin']);
+$routes->get('admin/seller-accounts/edit/(:num)', 'Admin::editSeller/$1', ['filter' => 'auth:admin']);
+$routes->post('admin/seller-accounts/update/(:num)', 'Admin::updateSeller/$1', ['filter' => 'auth:admin']);
 
-$routes->get('admin/buyer-accounts', 'Admin::buyerAccounts');
-$routes->get('admin/buyer-accounts/edit/(:num)', 'Admin::editBuyer/$1');
+$routes->get('admin/buyer-accounts', 'Admin::buyerAccounts', ['filter' => 'auth:admin']);
+$routes->get('admin/buyer-accounts/edit/(:num)', 'Admin::editBuyer/$1', ['filter' => 'auth:admin']);
+$routes->post('admin/buyer-accounts/update/(:num)', 'Admin::updateBuyer/$1', ['filter' => 'auth:admin']);
 
-$routes->get('admin/products', 'Admin::products');
-$routes->get('admin/orders', 'Admin::orders');
+$routes->get('admin/products', 'Admin::products', ['filter' => 'auth:admin']);
+$routes->post('admin/products/category/save', 'Admin::saveCategory', ['filter' => 'auth:admin']);
+$routes->post('admin/products/subcategory/save', 'Admin::saveSubcategory', ['filter' => 'auth:admin']);
+$routes->get('admin/products/subcategory/delete/(:num)', 'Admin::deleteSubcategory/$1', ['filter' => 'auth:admin']);
+
+$routes->get('admin/orders', 'Admin::orders', ['filter' => 'auth:admin']);
 
 // Home page with product marketplace
 $routes->get('home', 'Home::index');

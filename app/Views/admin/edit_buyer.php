@@ -1,41 +1,43 @@
 <?= view('admin/partials/header', ['title' => 'Edit Buyer']) ?>
 <?= view('admin/partials/sidebar', ['currentPage' => 'buyer_accounts']) ?>
 
-<div class="page-card">
-    <div class="page-title">Update Buyer’s Account</div>
+<div class="page-title">Update Buyer Account</div>
 
-    <form>
-        <div class="form-group">
-            <label class="form-label">Name</label>
-            <input type="text" class="form-control" value="Buyer ID: <?= esc($buyerId ?? '') ?>">
+<div class="card">
+    <div class="grid-2" style="margin-bottom:20px;">
+        <div>
+            <strong>Current Name:</strong><br>
+            <?= esc($buyer['full_name'] ?? '-') ?>
         </div>
+        <div>
+            <strong>Current Email:</strong><br>
+            <?= esc($buyer['email'] ?? '-') ?>
+        </div>
+    </div>
 
-        <div class="grid-2">
-            <div class="form-group">
-                <label class="form-label">Joined Date</label>
-                <input type="date" class="form-control">
-            </div>
+    <form method="post" action="<?= base_url('admin/buyer-accounts/update/' . $buyer['id']) ?>">
+        <?= csrf_field() ?>
 
-            <div class="form-group">
-                <label class="form-label">Role</label>
-                <select class="form-control">
-                    <option>Buyer</option>
-                </select>
-            </div>
+        <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" name="full_name" class="form-control" value="<?= esc(old('full_name', $buyer['full_name'] ?? '')) ?>">
         </div>
 
         <div class="form-group">
             <label class="form-label">Email</label>
-            <input type="email" class="form-control" value="example@gmail.com">
+            <input type="email" name="email" class="form-control" value="<?= esc(old('email', $buyer['email'] ?? '')) ?>">
         </div>
 
         <div class="form-group">
-            <label class="form-label">Password</label>
-            <input type="text" class="form-control" value="passwordexample">
+            <label class="form-label">New Password</label>
+            <input type="text" name="password" class="form-control" value="">
+            <small>Leave blank if you do not want to change the password.</small>
         </div>
 
-        <button type="button" class="btn btn-green">Save</button>
-        <a href="<?= base_url('admin/buyer-accounts') ?>" class="btn btn-blue">Disregard</a>
+        <div style="margin-top:20px;">
+            <button type="submit" class="btn btn-green">Save Changes</button>
+            <a href="<?= base_url('admin/buyer-accounts') ?>" class="btn btn-blue">Go Back</a>
+        </div>
     </form>
 </div>
 
