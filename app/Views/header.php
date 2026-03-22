@@ -2158,76 +2158,83 @@
 
         // Form submission with AJAX
         loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
+    e.preventDefault();
 
-            const email = loginEmailInput.value.trim();
-            const password = loginPasswordInput.value;
+    const email = loginEmailInput.value.trim();
+    const password = loginPasswordInput.value;
 
-            // Basic validation
-            if (!email) {
-                showLoginAlert('error', 'Please enter your email address');
-                loginEmailInput.focus();
-                return;
-            }
+    if (!email) {
+        showLoginAlert('error', 'Please enter your email address');
+        loginEmailInput.focus();
+        return;
+    }
 
-            if (!password) {
-                showLoginAlert('error', 'Please enter your password');
-                loginPasswordInput.focus();
-                return;
-            }
+    if (!password) {
+        showLoginAlert('error', 'Please enter your password');
+        loginPasswordInput.focus();
+        return;
+    }
 
-            // Email format validation
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailRegex.test(email)) {
-                showLoginAlert('error', 'Please enter a valid email address');
-                loginEmailInput.focus();
-                return;
-            }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        showLoginAlert('error', 'Please enter a valid email address');
+        loginEmailInput.focus();
+        return;
+    }
 
-            // Disable submit button
-            loginSubmitBtn.disabled = true;
-            loginSubmitBtn.textContent = 'LOGGING IN...';
+    loginSubmitBtn.disabled = true;
+    loginSubmitBtn.textContent = 'LOGGING IN...';
 
-            try {
-                const formData = new FormData(loginForm);
-                
-                const response = await fetch(loginForm.action, {
-                    method: 'POST',
-                    body: formData
-                });
-                
-                const data = await response.json();
-                console.log('Login response:', data);
-                console.log('Redirect URL:', data.redirect);
-                
-                if (data.success) {
-                    showLoginAlert('success', data.message || 'Login successful! Redirecting...');
-                    
-                    // Reset form
-                    loginForm.reset();
-                    
-                    // Redirect after 1 second
-                    const redirectUrl = data.redirect || '<?= base_url('/home') ?>';
-                    console.log('Final redirect to:', redirectUrl);
-                    setTimeout(() => {
-                        window.location.href = redirectUrl;
-                    }, 1000);
-                } else {
-                    showLoginAlert('error', data.message || 'Login failed. Please check your credentials.');
-                    
-                    // Re-enable button
-                    loginSubmitBtn.disabled = false;
-                    loginSubmitBtn.textContent = 'LOG IN';
-                }
-            } catch (error) {
-                console.error('Login error:', error);
-                showLoginAlert('error', 'An error occurred. Please try again.');
-                
-                // Re-enable button
-                loginSubmitBtn.disabled = false;
-                loginSubmitBtn.textContent = 'LOG IN';
-            }
+    try {
+        const formData = new FormData(loginForm);
+        const csrfInput = loginForm.querySelector('input[name="<?= csrf_token() ?>"]');
+
+        const response = await fetch(loginForm.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfInput ? csrfInput.value : ''
+            },
+            credentials: 'same-origin'
         });
+
+        const contentType = response.headers.get('content-type') || '';
+        let data = null;
+
+        if (contentType.includes('application/json')) {
+            data = await response.json();
+        } else {
+            const rawText = await response.text();
+            console.error('Non-JSON login response:', rawText);
+            throw new Error('Server returned a non-JSON response.');
+        }
+
+        if (data && data.csrfHash && csrfInput) {
+            csrfInput.value = data.csrfHash;
+        }
+
+        if (response.ok && data.success) {
+            showLoginAlert('success', data.message || 'Login successful! Redirecting...');
+            loginForm.reset();
+
+            const redirectUrl = data.redirect || '<?= base_url('/home') ?>';
+            setTimeout(() => {
+                window.location.href = redirectUrl;
+            }, 800);
+            return;
+        }
+
+        showLoginAlert('error', (data && data.message) ? data.message : 'Login failed. Please try again.');
+    } catch (error) {
+        console.error('Login error:', error);
+        showLoginAlert('error', 'Login failed. Please refresh the page and try again.');
+    } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = 'LOG IN';
+    }
+});
         <?php endif; // End landing page auth JavaScript ?>
 
         // === HEADER ICON FUNCTIONS ===

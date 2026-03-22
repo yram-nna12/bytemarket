@@ -255,56 +255,53 @@ HTML;
      * Handle user login
      */
     public function login()
-    {
-        // Get credentials
-        $email    = trim((string) ($this->request->getPost('email') ?? ''));
-        $password = $this->request->getPost('password');
-        $rememberMe = $this->request->getPost('remember_me') ? true : false;
+{
+    $email = trim((string) ($this->request->getPost('email') ?? ''));
+    $password = $this->request->getPost('password');
+    $rememberMe = $this->request->getPost('remember_me') ? true : false;
 
-        // Validate input
-        if (empty($email) || empty($password)) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Email and password are required.'
-            ])->setStatusCode(400);
-        }
-
-        // --- Account lockout: block after 5 failed attempts for 15 minutes ---
-        $lockKey  = 'login_fail_' . md5(strtolower($email));
-        $cache    = \Config\Services::cache();
-        $attempts = (int) ($cache->get($lockKey) ?? 0);
-        if ($attempts >= 5) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Too many failed login attempts. Please try again in 15 minutes.'
-            ])->setStatusCode(429);
-        }
-
-        // Authenticate user
-        $user = $this->authModel->authenticateUser($email, $password);
-
-        if ($user) {
-            // Reset lockout counter on success
-            $cache->delete($lockKey);
-
-            // Create session
-            $this->createUserSession($user, $rememberMe);
-
-            return $this->response->setJSON([
-                'success' => true,
-                'message' => 'Login successful! Redirecting...',
-                'redirect' => $this->getRedirectUrl($user['role'])
-            ]);
-        }
-
-        // Increment failure counter
-        $cache->save($lockKey, $attempts + 1, 900); // 15-minute window
-
+    if (empty($email) || empty($password)) {
         return $this->response->setJSON([
             'success' => false,
-            'message' => 'Invalid email or password. Please try again.'
-        ])->setStatusCode(401);
+            'message' => 'Email and password are required.',
+            'csrfHash' => csrf_hash(),
+        ])->setStatusCode(400);
     }
+
+    $lockKey  = 'login_fail_' . md5(strtolower($email));
+    $cache    = \Config\Services::cache();
+    $attempts = (int) ($cache->get($lockKey) ?? 0);
+
+    if ($attempts >= 5) {
+        return $this->response->setJSON([
+            'success' => false,
+            'message' => 'Too many failed login attempts. Please try again in 15 minutes.',
+            'csrfHash' => csrf_hash(),
+        ])->setStatusCode(429);
+    }
+
+    $user = $this->authModel->authenticateUser($email, $password);
+
+    if ($user) {
+        $cache->delete($lockKey);
+        $this->createUserSession($user, $rememberMe);
+
+        return $this->response->setJSON([
+            'success' => true,
+            'message' => 'Login successful! Redirecting...',
+            'redirect' => $this->getRedirectUrl($user['role']),
+            'csrfHash' => csrf_hash(),
+        ]);
+    }
+
+    $cache->save($lockKey, $attempts + 1, 900);
+
+    return $this->response->setJSON([
+        'success' => false,
+        'message' => 'Invalid email or password. Please try again.',
+        'csrfHash' => csrf_hash(),
+    ])->setStatusCode(401);
+}
 
     /**
      * Handle user logout
