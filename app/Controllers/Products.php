@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Controllers;
+use App\Models\CategoryModel;
+use App\Models\SubcategoryModel;
 
 class Products extends BaseController
 {
@@ -112,14 +114,38 @@ class Products extends BaseController
      * @return string
      */
     public function add(): string|\CodeIgniter\HTTP\RedirectResponse
-    {
-        $guard = $this->ensureSellerAccess();
-        if ($guard !== null) {
-            return $guard;
-        }
-
-        return view('add_products');
+{
+    $guard = $this->ensureSellerAccess();
+    if ($guard !== null) {
+        return $guard;
     }
+
+    $categoryModel = new CategoryModel();
+
+    return view('add_products', [
+        'categories' => $categoryModel->orderBy('name', 'ASC')->findAll(),
+    ]);
+}
+    public function subcategories($categoryId = null)
+{
+    $guard = $this->ensureSellerAccess();
+    if ($guard !== null) {
+        return $this->response->setJSON([]);
+    }
+
+    if (!$categoryId) {
+        return $this->response->setJSON([]);
+    }
+
+    $subcategoryModel = new SubcategoryModel();
+
+    return $this->response->setJSON(
+        $subcategoryModel
+            ->where('category_id', (int) $categoryId)
+            ->orderBy('name', 'ASC')
+            ->findAll()
+    );
+}
 
     /**
      * Handle product form submission and save product data.
@@ -140,13 +166,15 @@ class Products extends BaseController
 
         // Validate form data
         $rules = [
-            'product_name'        => 'required|string|max_length[200]',
-            'product_description' => 'required|string|max_length[5000]',
-            'product_feature'     => 'required|string|max_length[5000]',
-            'how_it_works'        => 'required|string|max_length[5000]',
-            'price'               => 'required|numeric|greater_than[0]',
-            'asset_delivery_type' => 'required|in_list[url,file]',
-        ];
+    'product_name'        => 'required|string|max_length[200]',
+    'product_description' => 'required|string|max_length[5000]',
+    'product_feature'     => 'required|string|max_length[5000]',
+    'how_it_works'        => 'required|string|max_length[5000]',
+    'price'               => 'required|numeric|greater_than[0]',
+    'category_id'         => 'required|integer',
+    'subcategory_id'      => 'required|integer',
+    'asset_delivery_type' => 'required|in_list[url,file]',
+];
 
         if ($assetDeliveryType === 'url') {
             $rules['redirect_url'] = 'required|valid_url|max_length[2000]';
@@ -283,16 +311,6 @@ class Products extends BaseController
             $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
         }
 
-        $categoryClassifier = new \App\Models\ProductCategoryClassifierModel();
-        $autoCategory = $categoryClassifier->classify([
-            'title' => $productName,
-            'description' => $productDescription,
-            'product_feature' => $productFeature,
-            'how_it_works' => $howItWorks,
-            'redirect_url' => (string) ($redirectUrl ?? ''),
-            'file_paths' => $productFilePaths,
-        ]);
-
         $data = [
             'seller_id' => $sellerId,
             'title' => $productName,
@@ -300,7 +318,8 @@ class Products extends BaseController
             'product_feature' => $productFeature,
             'how_it_works' => $howItWorks,
             'price' => (float) $this->request->getPost('price'),
-            'category' => $autoCategory,
+'category_id' => (int) $this->request->getPost('category_id'),
+'subcategory_id' => (int) $this->request->getPost('subcategory_id'),
             'preview_path' => !empty($thumbnailPaths)
                 ? (count($thumbnailPaths) === 1
                     ? $thumbnailPaths[0]
