@@ -605,7 +605,7 @@ HTML;
     {
         switch ($role) {
             case 'admin':
-                return base_url('/dashboard');
+                return base_url('/admin/dashboard');
             case 'seller':
                 return base_url('/dashboard');
             case 'buyer':
