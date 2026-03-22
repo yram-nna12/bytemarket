@@ -25,11 +25,7 @@
     </div>
 
     <div class="logout-link">
-        <a href="<?= base_url('logout') ?>" class="admin-menu">
-            <span style="display:block; color:white; text-decoration:none; padding:12px 14px; border-radius:8px; background:#2a2a2a;">
-                Log Out
-            </span>
-        </a>
+        <a href="<?= base_url('auth/logout') ?>">Log Out</a>
     </div>
 </div>
 
