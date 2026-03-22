@@ -27,6 +27,7 @@ RUN mkdir -p /var/www/html/writable/cache \
     /var/www/html/writable/uploads \
     && chown -R www-data:www-data /var/www/html/writable \
     && chmod -R 777 /var/www/html/writable
+RUN printf "upload_max_filesize=50M\npost_max_size=64M\nmax_file_uploads=20\nmemory_limit=128M\nmax_execution_time=300\nmax_input_time=300\n" > /usr/local/etc/php/conf.d/uploads.ini
 
 EXPOSE 80
 CMD ["apache2-foreground"]
