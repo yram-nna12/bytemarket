@@ -44,7 +44,7 @@ $routes->get('wallet/preview/(:any)', 'Wallet::preview/$1', ['filter' => 'auth:s
 $routes->get('products', 'Products::index', ['filter' => 'auth:seller']);
 $routes->get('products/details/(:num)', 'Products::details/$1', ['filter' => 'auth:seller']);
 $routes->get('products/add', 'Products::add', ['filter' => 'auth:seller']);
-$routes->get('products/subcategories/(:num)', 'Products::subcategories/$1', ['filter' => 'auth:seller']);
+$routes->get('products/subcategories/(:num)', 'Products::subcategories/$1');
 $routes->post('products/save', 'Products::save', ['filter' => 'auth:seller']);
 $routes->get('products/edit/(:num)', 'Products::edit/$1', ['filter' => 'auth:seller']);
 $routes->post('products/update/(:num)', 'Products::update/$1', ['filter' => 'auth:seller']);
