@@ -83,17 +83,21 @@ class Home extends BaseController
         $availability = $this->computeAvailability($rows, $selectedTopCategory, $selectedGroup, $searchQueryLower);
 
         return $this->response->setJSON([
-            'success' => true,
-            'data' => [
-                'products' => $products,
-                'count' => count($products),
-                'query' => $searchQuery,
-                'top' => $selectedTopCategory,
-                'group' => $selectedGroup,
-                'available_tops' => $availability['available_tops'],
-                'available_groups' => $availability['available_groups'],
-            ],
-        ]);
+    'success' => true,
+    'data' => [
+        'products' => $products,
+        'count' => count($products),
+        'query' => $searchQuery,
+        'top' => $selectedTopCategory,
+        'group' => $selectedGroup,
+        'available_tops' => $availability['available_tops'],
+        'available_groups' => $availability['available_groups'],
+        'topCategories' => $filterOptions['top_categories'],
+        'groupOptions' => $filterOptions['group_options'],
+        'selectedTopCategory' => $selectedTopCategory,
+        'selectedGroup' => $selectedGroup,
+    ],
+]);
     }
 
     /**
