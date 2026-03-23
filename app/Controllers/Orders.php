@@ -505,43 +505,31 @@ class Orders extends BaseController
         }
 
         $productTitleForMessage = trim((string) ($ownedItem['product_title'] ?? 'Product'));
-        $sellerIdForNotification = (int) ($ownedItem['seller_id'] ?? 0);
-        $refundId = (int) $db->insertID();
+$sellerIdForNotification = (int) ($ownedItem['seller_id'] ?? 0);
+$refundId = (int) $db->insertID();
 
-        // Auto-deduct from seller wallet for automatically-approved refunds.
-        if ($decision['refund_decision'] === 'APPROVED' && !$decision['admin_review_required'] && $sellerIdForNotification > 0 && $refundId > 0) {
-            $itemAmount = (float) ($ownedItem['subtotal'] ?? 0);
-            $this->processWalletRefundDeduction(
-                $refundId,
-                $sellerIdForNotification,
-                $userId,
-                $itemAmount,
-                $orderId,
-                $productTitleForMessage
-            );
-        }
+// Buyer notification: refund request submitted
+$this->createNotificationSafe(
+    $userId,
+    'refund_request',
+    'Your refund request for ' . $productTitleForMessage . ' has been submitted.',
+    $orderId
+);
 
-        // Notification #1: request was submitted.
-        $this->createNotificationSafe(
-            $userId,
-            'refund_request',
-            'Your refund request for ' . $productTitleForMessage . ' has been submitted.',
-            $orderId
-        );
+// Seller notification: buyer opened a refund request
+if ($sellerIdForNotification > 0) {
+    $this->createNotificationSafe(
+        $sellerIdForNotification,
+        'refund_request',
+        'A buyer submitted a refund request for ' . $productTitleForMessage . ' (Order #' . $orderId . ').',
+        $orderId
+    );
+}
 
-        // Result notification is intentionally delayed and published by poll endpoint after ~7 seconds.
-
-        // Notify seller that buyer opened a refund request.
-        if ($sellerIdForNotification > 0) {
-            $this->createNotificationSafe(
-                $sellerIdForNotification,
-                'refund_request',
-                'A buyer submitted a refund request for ' . $productTitleForMessage . ' (Order #' . $orderId . ').',
-                $orderId
-            );
-        }
-
-        return redirect()->to('/my-orders')->with('success', 'Refund request submitted. Result notification will appear shortly.');
+return redirect()->to('/my-orders')->with(
+    'success',
+    'Refund request submitted successfully.'
+);
     }
 
     /**

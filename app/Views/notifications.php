@@ -938,63 +938,78 @@
             });
         }
 
-        function updateRefundTracker(details) {
-            const tracker = document.getElementById('refundProcessTracker');
-            const decision = String(details.refund_decision || '').toUpperCase();
+        function hasRealTimestamp(value) {
+    const text = String(value || '').trim();
+    return text !== '' && text !== '0000-00-00 00:00:00' && text.toLowerCase() !== 'null';
+}
 
-            if (!tracker) {
-                return;
-            }
+function updateRefundTracker(details) {
+    const tracker = document.getElementById('refundProcessTracker');
+    const decision = String(details.refund_decision || '').toUpperCase();
 
-            if (decision !== 'APPROVED') {
-                tracker.classList.remove('visible');
-                return;
-            }
+    if (!tracker) {
+        return;
+    }
 
-            tracker.classList.add('visible');
+    if (decision !== 'APPROVED') {
+        tracker.classList.remove('visible');
+        return;
+    }
 
-            const sellerNotified = String(details.seller_reverse_notified_at || '').trim() !== ''
-                || String(details.seller_refund_processed_at || '').trim() !== '';
-            const refundProcessed = String(details.seller_refund_processed_at || '').trim() !== '';
-            const refundedStatuses = ['refunded', 'refund'];
-            const refundCompleted = refundedStatuses.includes(String(details.item_status || '').toLowerCase().trim())
-                || refundedStatuses.includes(String(details.order_status || '').toLowerCase().trim())
-                || refundedStatuses.includes(String(details.payment_status || '').toLowerCase().trim())
-                || refundProcessed;
+    tracker.classList.add('visible');
 
-            const steps = [
-                true,
-                sellerNotified,
-                refundProcessed,
-                refundCompleted,
-            ];
+    // Step 2 = buyer has notified seller
+    const sellerNotified = hasRealTimestamp(details.seller_reverse_notified_at);
 
-            let activeIndex = 0;
-            for (let index = 0; index < steps.length; index += 1) {
-                if (!steps[index]) {
-                    activeIndex = index;
-                    break;
-                }
-                activeIndex = index;
-            }
+    // Step 3 = seller manually processed refund
+    const refundProcessed = hasRealTimestamp(details.seller_refund_processed_at);
 
-            for (let index = 0; index < steps.length; index += 1) {
-                const stepEl = document.getElementById('refundTrackerStep' + String(index + 1));
-                if (!stepEl) {
-                    continue;
-                }
+    // Step 4 = refund fully completed
+    // Keep this strict so it won't auto-complete too early.
+    const paymentStatus = String(details.payment_status || '').toLowerCase().trim();
+    const itemStatus = String(details.item_status || '').toLowerCase().trim();
+    const orderStatus = String(details.order_status || '').toLowerCase().trim();
 
-                stepEl.classList.remove('is-complete', 'is-active', 'is-pending');
+    const refundCompleted =
+        refundProcessed && (
+            paymentStatus === 'refunded' ||
+            itemStatus === 'refunded' ||
+            orderStatus === 'refunded'
+        );
 
-                if (steps[index]) {
-                    stepEl.classList.add('is-complete');
-                } else if (index === activeIndex) {
-                    stepEl.classList.add('is-active');
-                } else {
-                    stepEl.classList.add('is-pending');
-                }
-            }
+    const steps = [
+        true,            // request refund
+        sellerNotified,  // notify seller
+        refundProcessed, // seller processed refund
+        refundCompleted, // completed
+    ];
+
+    let activeIndex = 0;
+    for (let index = 0; index < steps.length; index += 1) {
+        if (!steps[index]) {
+            activeIndex = index;
+            break;
         }
+        activeIndex = index;
+    }
+
+    for (let index = 0; index < steps.length; index += 1) {
+        const stepEl = document.getElementById('refundTrackerStep' + String(index + 1));
+        if (!stepEl) {
+            continue;
+        }
+
+        stepEl.classList.remove('is-complete', 'is-active', 'is-pending');
+
+        if (steps[index]) {
+            stepEl.classList.add('is-complete');
+        } else if (index === activeIndex) {
+            stepEl.classList.add('is-active');
+        } else {
+            stepEl.classList.add('is-pending');
+        }
+    }
+}
 
         function openRefundDetailModal(details) {
             if (!refundDetailModal || !details) {
@@ -1092,25 +1107,25 @@
             }
 
             if (createWrap && createBtn && createText) {
-                const alreadyProcessed = String(details.seller_refund_processed_at || '').trim() !== '';
+    const alreadyProcessed = hasRealTimestamp(details.seller_refund_processed_at);
 
-                if (isSeller && decision === 'APPROVED') {
-                    createWrap.classList.add('visible');
-                    createBtn.href = createRefundBaseUrl + '/' + currentRefundId;
+    if (isSeller && decision === 'APPROVED') {
+        createWrap.classList.add('visible');
+        createBtn.href = createRefundBaseUrl + '/' + currentRefundId;
 
-                    if (alreadyProcessed) {
-                        createBtn.classList.add('notified');
-                        createBtn.style.pointerEvents = 'none';
-                        createText.textContent = '\u2713 Refund Already Processed';
-                    } else {
-                        createBtn.classList.remove('notified');
-                        createBtn.style.pointerEvents = '';
-                        createText.textContent = '\uD83D\uDCB8 Create Refund';
-                    }
-                } else {
-                    createWrap.classList.remove('visible');
-                }
-            }
+        if (alreadyProcessed) {
+            createBtn.classList.add('notified');
+            createBtn.style.pointerEvents = 'none';
+            createText.textContent = '\u2713 Refund Already Processed';
+        } else {
+            createBtn.classList.remove('notified');
+            createBtn.style.pointerEvents = '';
+            createText.textContent = '\uD83D\uDCB8 Create Refund';
+        }
+    } else {
+        createWrap.classList.remove('visible');
+    }
+}
 
             refundDetailModal.classList.add('active');
             refundDetailModal.setAttribute('aria-hidden', 'false');
