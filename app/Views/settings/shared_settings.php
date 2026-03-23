@@ -832,10 +832,6 @@ if (!is_array($flashErrors)) {
     </div>
 </div>
 
-<?php if (is_file(APPPATH . 'Views/footer.php')): ?>
-    <?= $this->include('footer') ?>
-<?php endif; ?>
-
 <?php if ($isSeller && $isMembershipActive): ?>
     <div class="overlay" id="cancelMembershipOverlay">
         <div class="modal-box">
@@ -1210,5 +1206,8 @@ if (!is_array($flashErrors)) {
     });
 })();
 </script>
+
+ <?= view('footer') ?>
+ 
 </body>
 </html>
