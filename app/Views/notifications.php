@@ -888,6 +888,7 @@
         const notifySellerBaseUrl  = '<?= base_url('notifications/notify_seller') ?>';
         const createRefundBaseUrl  = '<?= base_url('orders/refund/process') ?>';
         const csrfHash = '<?= csrf_hash() ?>';
+        const csrfName = '<?= csrf_token() ?>';
         let currentRefundId = 0;
 
         function formatReadableLabel(value) {
@@ -1191,55 +1192,70 @@
         }
 
         async function notifySellerRefund() {
-            if (currentRefundId <= 0) {
-                return;
-            }
+    if (currentRefundId <= 0) {
+        return;
+    }
 
-            const notifyBtn  = document.getElementById('refundNotifySellerBtn');
-            const notifyText = document.getElementById('refundNotifySellerBtnText');
+    const notifyBtn  = document.getElementById('refundNotifySellerBtn');
+    const notifyText = document.getElementById('refundNotifySellerBtnText');
 
-            if (!notifyBtn || notifyBtn.disabled) {
-                return;
-            }
+    if (!notifyBtn || notifyBtn.disabled) {
+        return;
+    }
 
-            notifyBtn.disabled = true;
-            if (notifyText) {
-                notifyText.textContent = 'Sending\u2026';
-            }
+    notifyBtn.disabled = true;
+    if (notifyText) {
+        notifyText.textContent = 'Sending…';
+    }
 
-            try {
-                const resp = await fetch(notifySellerBaseUrl + '/' + currentRefundId, {
-                    method: 'POST',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': csrfHash
-                    },
-                    credentials: 'same-origin'
-                });
+    try {
+        const formData = new FormData();
+        formData.append(csrfName, csrfHash);
 
-                const data = await resp.json().catch(function() { return {}; });
+        const resp = await fetch(notifySellerBaseUrl + '/' + currentRefundId, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfHash,
+                'Accept': 'application/json'
+            },
+            body: formData,
+            credentials: 'same-origin'
+        });
 
-                if (resp.ok && data.success) {
-                    notifyBtn.classList.add('notified');
-                    if (notifyText) {
-                        notifyText.textContent = '\u2713 Seller Notified';
-                    }
-                } else {
-                    const msg = String(data.message || 'Failed to notify seller. Please try again.');
-                    if (notifyText) {
-                        notifyText.textContent = '\uD83D\uDD14 Notify Seller to Process Refund';
-                    }
-                    notifyBtn.disabled = false;
-                    alert(msg);
-                }
-            } catch (err) {
-                if (notifyText) {
-                    notifyText.textContent = '\uD83D\uDD14 Notify Seller to Process Refund';
-                }
-                notifyBtn.disabled = false;
-                alert('Network error. Please check your connection and try again.');
-            }
+        const contentType = resp.headers.get('content-type') || '';
+        let data = {};
+
+        if (contentType.includes('application/json')) {
+            data = await resp.json();
+        } else {
+            const raw = await resp.text();
+            console.error('Non-JSON refund notify response:', raw);
+            throw new Error('Server returned non-JSON response.');
         }
+
+        if (resp.ok && data.success) {
+            notifyBtn.classList.add('notified');
+            if (notifyText) {
+                notifyText.textContent = '✓ Seller Notified';
+            }
+        } else {
+            const msg = String(data.message || 'Failed to notify seller. Please try again.');
+            if (notifyText) {
+                notifyText.textContent = '🔔 Notify Seller to Process Refund';
+            }
+            notifyBtn.disabled = false;
+            alert(msg);
+        }
+    } catch (err) {
+        console.error('notifySellerRefund error:', err);
+        if (notifyText) {
+            notifyText.textContent = 'Notify Seller to Process Refund';
+        }
+        notifyBtn.disabled = false;
+        alert('Request failed. Please refresh the page and try again.');
+    }
+}
 
         (function () {
             const btn = document.getElementById('refundNotifySellerBtn');
