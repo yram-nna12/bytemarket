@@ -170,6 +170,14 @@
             width: 18px;
             height: 18px;
             cursor: pointer;
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+            flex-wrap: nowrap;
+            flex-direction: row;
+            justify-content: center;
+            color: #666;
+            cursor: pointer;
         }
 
         .forgot-password {
