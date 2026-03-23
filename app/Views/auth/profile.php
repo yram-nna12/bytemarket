@@ -38,7 +38,6 @@
             z-index: 1;
             max-width: 820px;
             margin: 0 auto;
-            background: rgba(255, 255, 255, 0.3);
             border-radius: 12px;
             padding: 18px 18px 28px;
         }
@@ -389,24 +388,6 @@
                         <div class="form-group">
                             <label for="phone">Number</label>
                             <input type="text" id="phone" name="phone" placeholder="09XXXXXXXXX" value="<?= esc($user['phone'] ?? '') ?>" inputmode="numeric" maxlength="11" pattern="\d{11}" title="Phone number must be exactly 11 digits, for example 09XXXXXXXXX">
-                        </div>
-                    </div>
-                </section>
-
-                <section class="section">
-                    <h2 class="section-title">Change Password</h2>
-                    <div class="grid-3">
-                        <div class="form-group">
-                            <label for="current_password">Current Password</label>
-                            <input type="password" id="current_password" name="current_password" placeholder="Enter current password">
-                        </div>
-                        <div class="form-group">
-                            <label for="new_password">New Password</label>
-                            <input type="password" id="new_password" name="new_password" placeholder="Enter new password">
-                        </div>
-                        <div class="form-group">
-                            <label for="confirm_password">Confirm New Password</label>
-                            <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm new password">
                         </div>
                     </div>
                 </section>
