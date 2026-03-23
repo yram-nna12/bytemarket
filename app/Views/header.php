@@ -1553,19 +1553,17 @@
                     <span>My Orders</span>
                 </a>
 
-                <?php $isSettingsPage = current_url() === base_url('header/settings'); ?>
-
                 <a href="<?= base_url('settings') ?>" class="modal-option active" id="btnAccountSettings">
-    <span class="modal-option-icon">
-        <svg viewBox="0 0 24 24">
+                    <span class="modal-option-icon">
+                            <svg viewBox="0 0 24 24">
                             <path d="M9 2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
                             <path d="M19 2h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
                             <path d="M9 12H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
                             <path d="M19 12h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
-                        </svg>
-    </span>
-    <span>Account Settings</span>
-</a>
+                            </svg>
+                        </span>
+                    <span>Account Settings</span>
+                </a>
 
                 <a href="<?= base_url('header/faq') ?>" class="modal-option" id="btnFaq">
                     <span class="modal-option-icon">
