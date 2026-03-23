@@ -1566,6 +1566,16 @@
                     <span>Notifications</span>
                 </a>
 
+                <a href="<?= base_url('settings') ?>" class="modal-option active" id="btnAccountSettings">
+    <span class="modal-option-icon">
+        <svg viewBox="0 0 24 24">
+            <path d="M12 8.8A3.2 3.2 0 1 0 12 15.2A3.2 3.2 0 1 0 12 8.8Z" fill="currentColor"></path>
+            <path d="M19.4 13.5a1 1 0 0 0 .2-1l-.5-1.4a1 1 0 0 1 .2-.9l1-1.1a1 1 0 0 0-.1-1.4l-1.4-1a1 1 0 0 1-.4-.8l-.1-1.5a1 1 0 0 0-1-.9h-1.5a1 1 0 0 1-.8-.4l-.9-1.2a1 1 0 0 0-1.3-.3l-1.4.6a1 1 0 0 1-.9 0l-1.4-.6a1 1 0 0 0-1.3.3l-.9 1.2a1 1 0 0 1-.8.4H6.7a1 1 0 0 0-1 .9l-.1 1.5a1 1 0 0 1-.4.8l-1.4 1a1 1 0 0 0-.1 1.4l1 1.1a1 1 0 0 1 .2.9l-.5 1.4a1 1 0 0 0 .2 1l1 1.1a1 1 0 0 1 .3.9l-.1 1.5a1 1 0 0 0 1 .9h1.5a1 1 0 0 1 .8.4l.9 1.2a1 1 0 0 0 1.3.3l1.4-.6a1 1 0 0 1 .9 0l1.4.6a1 1 0 0 0 1.3-.3l.9-1.2a1 1 0 0 1 .8-.4h1.5a1 1 0 0 0 1-.9l.1-1.5a1 1 0 0 1 .3-.9l1-1.1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+        </svg>
+    </span>
+    <span>Account Settings</span>
+</a>
+
                 <a href="<?= base_url('header/faq') ?>" class="modal-option" id="btnFaq">
                     <span class="modal-option-icon">
                         <svg viewBox="0 0 24 24">
