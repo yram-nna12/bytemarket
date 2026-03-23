@@ -157,8 +157,11 @@
 
         .remember-me {
             display: flex;
-            align-items: center;
+            align-items: stretch;
             gap: 8px;
+            flex-wrap: nowrap;
+            flex-direction: row;
+            justify-content: center;
             color: #666;
             cursor: pointer;
         }
