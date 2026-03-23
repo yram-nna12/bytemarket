@@ -4,7 +4,7 @@ namespace App\Controllers;
 
 class Orders extends BaseController
 {
-    public function index(): string|\CodeIgniter\HTTP\RedirectResponse
+    public function index(): \CodeIgniter\HTTP\ResponseInterface|string
     {
         if (!session()->get('isLoggedIn')) {
             return redirect()->to('/auth/login');
@@ -248,76 +248,76 @@ class Orders extends BaseController
      * Securely serve a purchased product file for download.
      * Only buyers who have a completed order for the product may download it.
      */
-   public function downloadProduct(int $productId)
-{
-    if (!session()->get('isLoggedIn')) {
-        return redirect()->to('/auth/login');
-    }
-
-    $userId = (int) (session()->get('userId') ?? 0);
-    if ($userId <= 0) {
-        return redirect()->to('/auth/login');
-    }
-
-    $db = \Config\Database::connect();
-
-    $owned = $db->table('orders o')
-        ->join('order_items oi', 'oi.order_id = o.order_id')
-        ->where('o.user_id', $userId)
-        ->where('oi.product_id', $productId)
-        ->groupStart()
-            ->where('o.status', 'completed')
-            ->orWhereIn('o.payment_status', ['completed', 'paid', 'success', 'succeeded'])
-        ->groupEnd()
-        ->limit(1)
-        ->get()
-        ->getRowArray();
-
-    if (!$owned) {
-        return $this->response->setStatusCode(403)
-            ->setBody('Access denied: you have not purchased this product.');
-    }
-
-    $productModel = new \App\Models\ProductModel();
-    $product = $productModel->find($productId);
-
-    if (!$product || empty($product['file_path'])) {
-        return $this->response->setStatusCode(404)->setBody('File not found.');
-    }
-
-    $rawPath = (string) $product['file_path'];
-    $decoded = json_decode($rawPath, true);
-    if (is_array($decoded) && !empty($decoded)) {
-        $rawPath = (string) end($decoded);
-    }
-
-    $rawPath = str_replace('\\/', '/', $rawPath);
-    $absPath = FCPATH . ltrim($rawPath, '/');
-
-    if (!is_file($absPath)) {
-        return $this->response->setStatusCode(404)->setBody('File not available on server.');
-    }
-
-    $ext = strtolower(pathinfo($absPath, PATHINFO_EXTENSION));
-    $safeTitle = preg_replace('/[^a-zA-Z0-9_\-]/', '_', (string) ($product['title'] ?? 'product'));
-    $downloadName = $safeTitle . ($ext !== '' ? '.' . $ext : '');
-
-    $mimeType = 'application/octet-stream';
-    if ($ext === 'zip') {
-        $mimeType = 'application/zip';
-    } elseif ($ext !== '') {
-        $mimes = \Config\Mimes::$mimes;
-        if (isset($mimes[$ext])) {
-            $mimeTypes = $mimes[$ext];
-            $mimeType = is_array($mimeTypes) ? $mimeTypes[0] : $mimeTypes;
+    public function downloadProduct(int $productId): \CodeIgniter\HTTP\ResponseInterface
+    {
+        if (!session()->get('isLoggedIn')) {
+            return redirect()->to('/auth/login');
         }
-    }
 
-    return $this->response
-        ->setHeader('Content-Type', $mimeType)
-        ->setHeader('Content-Disposition', 'attachment; filename="' . $downloadName . '"')
-        ->download($absPath, null);
-}
+        $userId = (int) (session()->get('userId') ?? 0);
+        if ($userId <= 0) {
+            return redirect()->to('/auth/login');
+        }
+
+        $db = \Config\Database::connect();
+
+        $owned = $db->table('orders o')
+            ->join('order_items oi', 'oi.order_id = o.order_id')
+            ->where('o.user_id', $userId)
+            ->where('oi.product_id', $productId)
+            ->groupStart()
+                ->where('o.status', 'completed')
+                ->orWhereIn('o.payment_status', ['completed', 'paid', 'success', 'succeeded'])
+            ->groupEnd()
+            ->limit(1)
+            ->get()
+            ->getRowArray();
+
+        if (!$owned) {
+            return $this->response->setStatusCode(403)
+                ->setBody('Access denied: you have not purchased this product.');
+        }
+
+        $productModel = new \App\Models\ProductModel();
+        $product = $productModel->find($productId);
+
+        if (!$product || empty($product['file_path'])) {
+            return $this->response->setStatusCode(404)->setBody('File not found.');
+        }
+
+        $rawPath = (string) $product['file_path'];
+        $decoded = json_decode($rawPath, true);
+        if (is_array($decoded) && !empty($decoded)) {
+            $rawPath = (string) end($decoded);
+        }
+
+        $rawPath = str_replace('\\/', '/', $rawPath);
+        $absPath = FCPATH . ltrim($rawPath, '/');
+
+        if (!is_file($absPath)) {
+            return $this->response->setStatusCode(404)->setBody('File not available on server.');
+        }
+
+        $ext = strtolower(pathinfo($absPath, PATHINFO_EXTENSION));
+        $safeTitle = preg_replace('/[^a-zA-Z0-9_\-]/', '_', (string) ($product['title'] ?? 'product'));
+        $downloadName = $safeTitle . ($ext !== '' ? '.' . $ext : '');
+
+        $mimeType = 'application/octet-stream';
+        if ($ext === 'zip') {
+            $mimeType = 'application/zip';
+        } elseif ($ext !== '') {
+            $mimes = \Config\Mimes::$mimes;
+            if (isset($mimes[$ext])) {
+                $mimeTypes = $mimes[$ext];
+                $mimeType = is_array($mimeTypes) ? $mimeTypes[0] : $mimeTypes;
+            }
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', $mimeType)
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $downloadName . '"')
+            ->download($absPath, null);
+    }
 
     /**
      * Submit a refund request for a purchased product item.
@@ -461,27 +461,27 @@ class Orders extends BaseController
         $persistedStatus = $this->normalizeRefundStatusForTable($db, 'refund_requests', (string) ($decision['status'] ?? 'REJECTED'));
 
         $insertData = [
-    'order_id' => $orderId,
-    'order_item_id' => (int) ($ownedItem['order_item_id'] ?? 0),
-    'product_id' => $productId,
-    'buyer_id' => $userId,
-    'reason' => $reason,
-    'issue_type' => $issueType,
-    'issue_source' => $issueSource,
-    'product_status' => $productStatus,
-    'replacement_status' => $replacementStatus,
-    'product_received_mismatch' => $productReceivedMismatch ? 1 : 0,
-    'proof_of_issue' => $proofOfIssue ? 1 : 0,
-    'request_days' => $requestDays,
-    'refund_decision' => $decision['refund_decision'],
-    'status' => $persistedStatus,
-    'admin_review_required' => $decision['admin_review_required'] ? 1 : 0,
-    'decision_rule' => $decision['decision_rule'],
-    'buyer_notes' => $buyerNotes,
-    'decision_message' => $decision['message'],
-    'created_at' => date('Y-m-d H:i:s'),
-    'updated_at' => date('Y-m-d H:i:s'),
-];
+            'order_id' => $orderId,
+            'order_item_id' => (int) ($ownedItem['order_item_id'] ?? 0),
+            'product_id' => $productId,
+            'buyer_id' => $userId,
+            'reason' => $reason,
+            'issue_type' => $issueType,
+            'issue_source' => $issueSource,
+            'product_status' => $productStatus,
+            'replacement_status' => $replacementStatus,
+            'product_received_mismatch' => $productReceivedMismatch ? 1 : 0,
+            'proof_of_issue' => $proofOfIssue ? 1 : 0,
+            'request_days' => $requestDays,
+            'refund_decision' => $decision['refund_decision'],
+            'status' => $persistedStatus,
+            'admin_review_required' => $decision['admin_review_required'] ? 1 : 0,
+            'decision_rule' => $decision['decision_rule'],
+            'buyer_notes' => $buyerNotes,
+            'decision_message' => $decision['message'],
+            'created_at' => date('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
 
         $insertData = $this->filterInsertDataByTableColumns($db, 'refund_requests', $insertData);
 
@@ -497,38 +497,37 @@ class Orders extends BaseController
         }
 
         $productTitleForMessage = trim((string) ($ownedItem['product_title'] ?? 'Product'));
-$sellerIdForNotification = (int) ($ownedItem['seller_id'] ?? 0);
-$refundId = (int) $db->insertID();
+        $sellerIdForNotification = (int) ($ownedItem['seller_id'] ?? 0);
+        $refundId = (int) $db->insertID();
 
-// Buyer notification: refund request submitted
-$this->createNotificationSafe(
-    $userId,
-    'refund_request',
-    'Your refund request for ' . $productTitleForMessage . ' has been submitted.',
-    $orderId
-);
+        // Buyer notification: refund request submitted
+        $this->createNotificationSafe(
+            $userId,
+            'refund_request',
+            'Your refund request for ' . $productTitleForMessage . ' has been submitted.',
+            $orderId
+        );
 
-// Seller notification: buyer opened a refund request
-if ($sellerIdForNotification > 0) {
-    $this->createNotificationSafe(
-        $sellerIdForNotification,
-        'refund_request',
-        'A buyer submitted a refund request for ' . $productTitleForMessage . ' (Order #' . $orderId . ').',
-        $orderId
-    );
-}
+        // Seller notification: buyer opened a refund request
+        if ($sellerIdForNotification > 0) {
+            $this->createNotificationSafe(
+                $sellerIdForNotification,
+                'refund_request',
+                'A buyer submitted a refund request for ' . $productTitleForMessage . ' (Order #' . $orderId . ').',
+                $orderId
+            );
+        }
 
-return redirect()->to('/my-orders')->with(
-    'success',
-    'Refund request submitted successfully.'
-);
+        return redirect()->to('/my-orders')->with(
+            'success',
+            'Refund request submitted successfully.'
+        );
     }
 
     /**
      * Poll delayed refund result notifications for buyer-side toast popups.
      */
-    public function pollRefundResults(): 
-        \CodeIgniter\HTTP\ResponseInterface
+    public function pollRefundResults(): \CodeIgniter\HTTP\ResponseInterface
     {
         if (!session()->get('isLoggedIn')) {
             return $this->response->setJSON([
@@ -577,79 +576,79 @@ return redirect()->to('/my-orders')->with(
     /**
      * Evaluate refund and cancellation rules.
      */
-   private function evaluateRefundDecision(array $context): array
-{
-    $orderStatus = strtolower(trim((string) ($context['order_status'] ?? '')));
-    $issueType = strtolower(trim((string) ($context['issue_type'] ?? '')));
-    $productStatus = strtolower(trim((string) ($context['product_status'] ?? '')));
-    $replacementStatus = strtolower(trim((string) ($context['replacement_status'] ?? '')));
-    $productReceivedMismatch = (bool) ($context['product_received_mismatch'] ?? false);
-    $requestDays = (int) ($context['request_days'] ?? 9999);
-    $proofOfIssue = (bool) ($context['proof_of_issue'] ?? false);
-    $reason = strtolower(trim((string) ($context['reason'] ?? '')));
-    $issueSource = strtolower(trim((string) ($context['issue_source'] ?? '')));
+    private function evaluateRefundDecision(array $context): array
+    {
+        $orderStatus = strtolower(trim((string) ($context['order_status'] ?? '')));
+        $issueType = strtolower(trim((string) ($context['issue_type'] ?? '')));
+        $productStatus = strtolower(trim((string) ($context['product_status'] ?? '')));
+        $replacementStatus = strtolower(trim((string) ($context['replacement_status'] ?? '')));
+        $productReceivedMismatch = (bool) ($context['product_received_mismatch'] ?? false);
+        $requestDays = (int) ($context['request_days'] ?? 9999);
+        $proofOfIssue = (bool) ($context['proof_of_issue'] ?? false);
+        $reason = strtolower(trim((string) ($context['reason'] ?? '')));
+        $issueSource = strtolower(trim((string) ($context['issue_source'] ?? '')));
 
-    // Default: do NOT auto-deny silently.
-    $refundDecision = 'PENDING';
-    $decisionRule = 'MANUAL_REVIEW_DEFAULT';
-    $message = 'Refund request is pending manual review.';
-    $adminReviewRequired = true;
-    $status = 'PENDING_MANUAL_REVIEW';
-
-    // Hard denial only for very clear non-refundable cases.
-    if ($requestDays > 7) {
-        $refundDecision = 'DENIED';
-        $decisionRule = 'RULE_REQUEST_DAYS_GT_7';
-        $message = 'Refund denied: request is beyond 7 days from purchase.';
-        $adminReviewRequired = false;
-        $status = 'REJECTED';
-    } elseif (in_array($reason, ['change_of_mind', 'accidental_purchase', 'lack_of_technical_knowledge', 'did_not_read_description'], true)) {
-        $refundDecision = 'DENIED';
-        $decisionRule = 'RULE_NON_REFUNDABLE_REASON';
-        $message = 'Refund denied: non-refundable reason.';
-        $adminReviewRequired = false;
-        $status = 'REJECTED';
-    } elseif (in_array($issueSource, ['user_device', 'internet_connection', 'user_software'], true)) {
-        $refundDecision = 'DENIED';
-        $decisionRule = 'RULE_ISSUE_SOURCE_USER_SIDE';
-        $message = 'Refund denied: issue source is user-side environment.';
-        $adminReviewRequired = false;
-        $status = 'REJECTED';
-    } elseif ($orderStatus === 'not_delivered' && $issueType === 'technical_error_verified') {
-        $refundDecision = 'APPROVED';
-        $decisionRule = 'RULE_NOT_DELIVERED_TECHNICAL_ERROR_VERIFIED';
-        $message = 'Refund approved under delivery/technical verification rule.';
-        $adminReviewRequired = false;
-        $status = 'AUTO_APPROVED';
-    } elseif (in_array($productStatus, ['corrupted', 'inaccessible'], true) && $replacementStatus === 'unavailable') {
-        $refundDecision = 'APPROVED';
-        $decisionRule = 'RULE_CORRUPTED_OR_INACCESSIBLE_REPLACEMENT_UNAVAILABLE';
-        $message = 'Refund approved due to inaccessible/corrupted product with unavailable replacement.';
-        $adminReviewRequired = false;
-        $status = 'AUTO_APPROVED';
-    } elseif ($productReceivedMismatch) {
-        $refundDecision = 'APPROVED';
-        $decisionRule = 'RULE_PRODUCT_MISMATCH_DESCRIPTION';
-        $message = 'Refund approved due to product mismatch against description.';
-        $adminReviewRequired = false;
-        $status = 'AUTO_APPROVED';
-    } elseif (!$proofOfIssue) {
-        // No proof = manual review, not auto deny
+        // Default: do NOT auto-deny silently.
         $refundDecision = 'PENDING';
-        $decisionRule = 'RULE_PROOF_REQUIRED_MANUAL_REVIEW';
-        $message = 'Refund request needs manual review because proof of issue was not provided.';
+        $decisionRule = 'MANUAL_REVIEW_DEFAULT';
+        $message = 'Refund request is pending manual review.';
         $adminReviewRequired = true;
         $status = 'PENDING_MANUAL_REVIEW';
-    }
 
-    return [
-        'refund_decision' => $refundDecision,
-        'status' => $status,
-        'admin_review_required' => $adminReviewRequired,
-        'decision_rule' => $decisionRule,
-        'message' => $message,
-    ];
-}
+        // Hard denial only for very clear non-refundable cases.
+        if ($requestDays > 7) {
+            $refundDecision = 'DENIED';
+            $decisionRule = 'RULE_REQUEST_DAYS_GT_7';
+            $message = 'Refund denied: request is beyond 7 days from purchase.';
+            $adminReviewRequired = false;
+            $status = 'REJECTED';
+        } elseif (in_array($reason, ['change_of_mind', 'accidental_purchase', 'lack_of_technical_knowledge', 'did_not_read_description'], true)) {
+            $refundDecision = 'DENIED';
+            $decisionRule = 'RULE_NON_REFUNDABLE_REASON';
+            $message = 'Refund denied: non-refundable reason.';
+            $adminReviewRequired = false;
+            $status = 'REJECTED';
+        } elseif (in_array($issueSource, ['user_device', 'internet_connection', 'user_software'], true)) {
+            $refundDecision = 'DENIED';
+            $decisionRule = 'RULE_ISSUE_SOURCE_USER_SIDE';
+            $message = 'Refund denied: issue source is user-side environment.';
+            $adminReviewRequired = false;
+            $status = 'REJECTED';
+        } elseif ($orderStatus === 'not_delivered' && $issueType === 'technical_error_verified') {
+            $refundDecision = 'APPROVED';
+            $decisionRule = 'RULE_NOT_DELIVERED_TECHNICAL_ERROR_VERIFIED';
+            $message = 'Refund approved under delivery/technical verification rule.';
+            $adminReviewRequired = false;
+            $status = 'AUTO_APPROVED';
+        } elseif (in_array($productStatus, ['corrupted', 'inaccessible'], true) && $replacementStatus === 'unavailable') {
+            $refundDecision = 'APPROVED';
+            $decisionRule = 'RULE_CORRUPTED_OR_INACCESSIBLE_REPLACEMENT_UNAVAILABLE';
+            $message = 'Refund approved due to inaccessible/corrupted product with unavailable replacement.';
+            $adminReviewRequired = false;
+            $status = 'AUTO_APPROVED';
+        } elseif ($productReceivedMismatch) {
+            $refundDecision = 'APPROVED';
+            $decisionRule = 'RULE_PRODUCT_MISMATCH_DESCRIPTION';
+            $message = 'Refund approved due to product mismatch against description.';
+            $adminReviewRequired = false;
+            $status = 'AUTO_APPROVED';
+        } elseif (!$proofOfIssue) {
+            // No proof = manual review, not auto deny
+            $refundDecision = 'PENDING';
+            $decisionRule = 'RULE_PROOF_REQUIRED_MANUAL_REVIEW';
+            $message = 'Refund request needs manual review because proof of issue was not provided.';
+            $adminReviewRequired = true;
+            $status = 'PENDING_MANUAL_REVIEW';
+        }
+
+        return [
+            'refund_decision' => $refundDecision,
+            'status' => $status,
+            'admin_review_required' => $adminReviewRequired,
+            'decision_rule' => $decisionRule,
+            'message' => $message,
+        ];
+    }
 
     /**
      * Creates refund_requests table if missing.
@@ -689,28 +688,28 @@ return redirect()->to('/my-orders')->with(
 
         // Align existing tables created from older versions to avoid insert-time DB exceptions.
         $columnDefinitions = [
-    'order_id' => 'INT NOT NULL DEFAULT 0',
-    'order_item_id' => 'INT NOT NULL DEFAULT 0',
-    'product_id' => 'INT NOT NULL DEFAULT 0',
-    'buyer_id' => 'INT NOT NULL DEFAULT 0',
-    'reason' => "VARCHAR(100) NOT NULL DEFAULT 'other'",
-    'issue_type' => "VARCHAR(100) NOT NULL DEFAULT 'none'",
-    'issue_source' => "VARCHAR(100) NOT NULL DEFAULT 'unknown'",
-    'product_status' => "VARCHAR(100) NOT NULL DEFAULT 'normal'",
-    'replacement_status' => "VARCHAR(100) NOT NULL DEFAULT 'not_requested'",
-    'product_received_mismatch' => 'TINYINT(1) NOT NULL DEFAULT 0',
-    'proof_of_issue' => 'TINYINT(1) NOT NULL DEFAULT 0',
-    'request_days' => 'INT NOT NULL DEFAULT 0',
-    'refund_decision' => "VARCHAR(20) NOT NULL DEFAULT 'DENIED'",
-    'status' => "VARCHAR(50) NOT NULL DEFAULT 'REJECTED'",
-    'admin_review_required' => 'TINYINT(1) NOT NULL DEFAULT 0',
-    'decision_rule' => "VARCHAR(120) NOT NULL DEFAULT 'NO_MATCH'",
-    'decision_message' => 'TEXT NULL',
-    'buyer_notes' => 'TEXT NULL',
-    'result_notified_at' => 'DATETIME NULL',
-    'created_at' => 'DATETIME NULL',
-    'updated_at' => 'DATETIME NULL',
-];
+            'order_id' => 'INT NOT NULL DEFAULT 0',
+            'order_item_id' => 'INT NOT NULL DEFAULT 0',
+            'product_id' => 'INT NOT NULL DEFAULT 0',
+            'buyer_id' => 'INT NOT NULL DEFAULT 0',
+            'reason' => "VARCHAR(100) NOT NULL DEFAULT 'other'",
+            'issue_type' => "VARCHAR(100) NOT NULL DEFAULT 'none'",
+            'issue_source' => "VARCHAR(100) NOT NULL DEFAULT 'unknown'",
+            'product_status' => "VARCHAR(100) NOT NULL DEFAULT 'normal'",
+            'replacement_status' => "VARCHAR(100) NOT NULL DEFAULT 'not_requested'",
+            'product_received_mismatch' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            'proof_of_issue' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            'request_days' => 'INT NOT NULL DEFAULT 0',
+            'refund_decision' => "VARCHAR(20) NOT NULL DEFAULT 'DENIED'",
+            'status' => "VARCHAR(50) NOT NULL DEFAULT 'REJECTED'",
+            'admin_review_required' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            'decision_rule' => "VARCHAR(120) NOT NULL DEFAULT 'NO_MATCH'",
+            'decision_message' => 'TEXT NULL',
+            'buyer_notes' => 'TEXT NULL',
+            'result_notified_at' => 'DATETIME NULL',
+            'created_at' => 'DATETIME NULL',
+            'updated_at' => 'DATETIME NULL',
+        ];
 
         foreach ($columnDefinitions as $column => $definition) {
             if (!$db->fieldExists($column, 'refund_requests')) {
@@ -803,7 +802,7 @@ return redirect()->to('/my-orders')->with(
     }
 
     /**
-    * Publishes delayed refund result notifications after the 7-second hold period.
+     * Publishes delayed refund result notifications after the 7-second hold period.
      */
     private function publishDueRefundResultNotifications(int $buyerId): void
     {

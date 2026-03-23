@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Controllers;
+
 use App\Models\CategoryModel;
 use App\Models\SubcategoryModel;
 
@@ -15,33 +16,34 @@ class Products extends BaseController
         'image/webp',
         'image/bmp',
     ];
+
     private const MAX_ASSET_FILE_SIZE_BYTES = 104_857_600; // 100 MB
 
-private const ALLOWED_ASSET_EXTENSIONS = [
-    'zip',
-    'pdf',
-    'ppt',
-    'pptx',
-    'doc',
-    'docx',
-    'xls',
-    'xlsx',
-    'txt',
-    'csv',
-    'jpg',
-    'jpeg',
-    'png',
-    'gif',
-    'webp',
-    'mp3',
-    'wav',
-    'mp4',
-    'mov',
-    'psd',
-    'ai',
-    'eps',
-    'fig',
-];
+    private const ALLOWED_ASSET_EXTENSIONS = [
+        'zip',
+        'pdf',
+        'ppt',
+        'pptx',
+        'doc',
+        'docx',
+        'xls',
+        'xlsx',
+        'txt',
+        'csv',
+        'jpg',
+        'jpeg',
+        'png',
+        'gif',
+        'webp',
+        'mp3',
+        'wav',
+        'mp4',
+        'mov',
+        'psd',
+        'ai',
+        'eps',
+        'fig',
+    ];
 
     private const ADULT_CONTENT_KEYWORDS = [
         'porn',
@@ -87,26 +89,26 @@ private const ALLOWED_ASSET_EXTENSIONS = [
     }
 
     private function validateUploadedAssetFile(\CodeIgniter\HTTP\Files\UploadedFile $file): ?string
-{
-    if (!$file->isValid()) {
-        return 'One of the asset files is invalid.';
-    }
+    {
+        if (!$file->isValid()) {
+            return 'One of the asset files is invalid.';
+        }
 
-    if ($file->getSize() > self::MAX_ASSET_FILE_SIZE_BYTES) {
-        return 'One of the asset files exceeds the 100MB size limit.';
-    }
+        if ($file->getSize() > self::MAX_ASSET_FILE_SIZE_BYTES) {
+            return 'One of the asset files exceeds the 100MB size limit.';
+        }
 
-    $extension = strtolower((string) $file->getExtension());
-    if ($extension === '') {
-        return 'One of the asset files has no valid extension.';
-    }
+        $extension = strtolower((string) $file->getExtension());
+        if ($extension === '') {
+            return 'One of the asset files has no valid extension.';
+        }
 
-    if (!in_array($extension, self::ALLOWED_ASSET_EXTENSIONS, true)) {
-        return 'Unsupported asset file type: .' . $extension . '. Allowed types include ZIP, PDF, PPTX, DOCX, XLSX, images, audio, and video.';
-    }
+        if (!in_array($extension, self::ALLOWED_ASSET_EXTENSIONS, true)) {
+            return 'Unsupported asset file type: .' . $extension . '. Allowed types include ZIP, PDF, PPTX, DOCX, XLSX, images, audio, and video.';
+        }
 
-    return null;
-}
+        return null;
+    }
 
     /**
      * Display the product listing page with all seller's products.
@@ -125,17 +127,17 @@ private const ALLOWED_ASSET_EXTENSIONS = [
         $productRows = $productModel->getSellerProducts($sellerId);
 
         $selectedCategory = strtolower(trim((string) ($this->request->getGet('category') ?? 'all')));
-if ($selectedCategory !== '' && $selectedCategory !== 'all') {
-    $productRows = array_values(array_filter(
-        $productRows,
-        static fn(array $row): bool => strtolower((string) ($row['category_name'] ?? '')) === $selectedCategory
-    ));
-}
+        if ($selectedCategory !== '' && $selectedCategory !== 'all') {
+            $productRows = array_values(array_filter(
+                $productRows,
+                static fn(array $row): bool => strtolower((string) ($row['category_name'] ?? '')) === $selectedCategory
+            ));
+        }
 
         $products = array_map(function (array $product): array {
             $createdAt = $product['created_at'] ?? null;
             $category = trim((string) ($product['category_name'] ?? ''));
-$subcategory = trim((string) ($product['subcategory_name'] ?? ''));
+            $subcategory = trim((string) ($product['subcategory_name'] ?? ''));
             $thumbnailPaths = $this->parsePathCollection((string) ($product['preview_path'] ?? ''));
             $primaryThumbnail = !empty($thumbnailPaths) ? $thumbnailPaths[count($thumbnailPaths) - 1] : null;
 
@@ -144,8 +146,8 @@ $subcategory = trim((string) ($product['subcategory_name'] ?? ''));
                 'product_name' => $product['title'] ?? 'Untitled Product',
                 'description' => $product['description'] ?? '',
                 'category' => $category !== ''
-    ? ($subcategory !== '' ? $category . ' > ' . $subcategory : $category)
-    : 'General',
+                    ? ($subcategory !== '' ? $category . ' > ' . $subcategory : $category)
+                    : 'General',
                 'published_date' => $createdAt,
                 'published_display' => !empty($createdAt) ? date('n/j/y', strtotime((string) $createdAt)) : 'N/A',
                 'price' => $product['price'] ?? 0,
@@ -166,38 +168,39 @@ $subcategory = trim((string) ($product['subcategory_name'] ?? ''));
      * @return string
      */
     public function add(): string|\CodeIgniter\HTTP\RedirectResponse
-{
-    $guard = $this->ensureSellerAccess();
-    if ($guard !== null) {
-        return $guard;
+    {
+        $guard = $this->ensureSellerAccess();
+        if ($guard !== null) {
+            return $guard;
+        }
+
+        $categoryModel = new CategoryModel();
+
+        return view('add_products', [
+            'categories' => $categoryModel->orderBy('name', 'ASC')->findAll(),
+        ]);
     }
 
-    $categoryModel = new CategoryModel();
+    public function subcategories($categoryId = null): \CodeIgniter\HTTP\ResponseInterface
+    {
+        $guard = $this->ensureSellerAccess();
+        if ($guard !== null) {
+            return $this->response->setJSON([]);
+        }
 
-    return view('add_products', [
-        'categories' => $categoryModel->orderBy('name', 'ASC')->findAll(),
-    ]);
-}
-    public function subcategories($categoryId = null)
-{
-    $guard = $this->ensureSellerAccess();
-    if ($guard !== null) {
-        return $this->response->setJSON([]);
+        if (!$categoryId) {
+            return $this->response->setJSON([]);
+        }
+
+        $subcategoryModel = new SubcategoryModel();
+
+        return $this->response->setJSON(
+            $subcategoryModel
+                ->where('category_id', (int) $categoryId)
+                ->orderBy('name', 'ASC')
+                ->findAll()
+        );
     }
-
-    if (!$categoryId) {
-        return $this->response->setJSON([]);
-    }
-
-    $subcategoryModel = new SubcategoryModel();
-
-    return $this->response->setJSON(
-        $subcategoryModel
-            ->where('category_id', (int) $categoryId)
-            ->orderBy('name', 'ASC')
-            ->findAll()
-    );
-}
 
     /**
      * Handle product form submission and save product data.
@@ -218,15 +221,15 @@ $subcategory = trim((string) ($product['subcategory_name'] ?? ''));
 
         // Validate form data
         $rules = [
-    'product_name'        => 'required|string|max_length[200]',
-    'product_description' => 'required|string|max_length[5000]',
-    'product_feature'     => 'required|string|max_length[5000]',
-    'how_it_works'        => 'required|string|max_length[5000]',
-    'price'               => 'required|numeric|greater_than[0]',
-    'category_id'         => 'required|integer',
-    'subcategory_id'      => 'required|integer',
-    'asset_delivery_type' => 'required|in_list[url,file]',
-];
+            'product_name'        => 'required|string|max_length[200]',
+            'product_description' => 'required|string|max_length[5000]',
+            'product_feature'     => 'required|string|max_length[5000]',
+            'how_it_works'        => 'required|string|max_length[5000]',
+            'price'               => 'required|numeric|greater_than[0]',
+            'category_id'         => 'required|integer',
+            'subcategory_id'      => 'required|integer',
+            'asset_delivery_type' => 'required|in_list[url,file]',
+        ];
 
         if ($assetDeliveryType === 'url') {
             $rules['redirect_url'] = 'required|valid_url|max_length[2000]';
@@ -234,8 +237,8 @@ $subcategory = trim((string) ($product['subcategory_name'] ?? ''));
 
         if (!$this->validate($rules)) {
             return redirect()->back()
-                            ->withInput()
-                            ->with('errors', $this->validator->getErrors());
+                ->withInput()
+                ->with('errors', $this->validator->getErrors());
         }
 
         $productName = trim((string) $this->request->getPost('product_name'));
@@ -336,36 +339,37 @@ $subcategory = trim((string) ($product['subcategory_name'] ?? ''));
             }
 
             if (!empty($productFiles)) {
-    $productFileDir = FCPATH . 'uploads/product-files/';
-    if (!is_dir($productFileDir)) {
-        @mkdir($productFileDir, 0755, true);
-    }
+                $productFileDir = FCPATH . 'uploads/product-files/';
+                if (!is_dir($productFileDir)) {
+                    @mkdir($productFileDir, 0755, true);
+                }
 
-    foreach ($productFiles as $productFile) {
-        if (!$productFile || $productFile->getError() === UPLOAD_ERR_NO_FILE) {
-            continue;
+                foreach ($productFiles as $productFile) {
+                    if (!$productFile || $productFile->getError() === UPLOAD_ERR_NO_FILE) {
+                        continue;
+                    }
+
+                    if (!$productFile->isValid()) {
+                        return redirect()->back()
+                            ->withInput()
+                            ->with('error', 'One of the product files could not be uploaded.');
+                    }
+
+                    $assetError = $this->validateUploadedAssetFile($productFile);
+                    if ($assetError !== null) {
+                        return redirect()->back()
+                            ->withInput()
+                            ->with('error', $assetError);
+                    }
+
+                    $newName = $productFile->getRandomName();
+                    $productFile->move($productFileDir, $newName);
+                    $productFilePaths[] = 'uploads/product-files/' . $newName;
+                }
+            }
         }
 
-        if (!$productFile->isValid()) {
-            return redirect()->back()
-                ->withInput()
-                ->with('error', 'One of the product files could not be uploaded.');
-        }
-
-        $assetError = $this->validateUploadedAssetFile($productFile);
-        if ($assetError !== null) {
-            return redirect()->back()
-                ->withInput()
-                ->with('error', $assetError);
-        }
-
-        $newName = $productFile->getRandomName();
-        $productFile->move($productFileDir, $newName);
-        $productFilePaths[] = 'uploads/product-files/' . $newName;
-    }
-}
-
-$productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
+        $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
 
         $data = [
             'seller_id' => $sellerId,
@@ -374,8 +378,8 @@ $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
             'product_feature' => $productFeature,
             'how_it_works' => $howItWorks,
             'price' => (float) $this->request->getPost('price'),
-'category_id' => (int) $this->request->getPost('category_id'),
-'subcategory_id' => (int) $this->request->getPost('subcategory_id'),
+            'category_id' => (int) $this->request->getPost('category_id'),
+            'subcategory_id' => (int) $this->request->getPost('subcategory_id'),
             'preview_path' => !empty($thumbnailPaths)
                 ? (count($thumbnailPaths) === 1
                     ? $thumbnailPaths[0]
@@ -410,7 +414,7 @@ $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
         }
 
         return redirect()->to('/products')
-                        ->with('message', 'Product published successfully!');
+            ->with('message', 'Product published successfully!');
     }
 
     /**
@@ -503,7 +507,7 @@ $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
         // if (!$product || $product['seller_id'] != session()->get('user_id')) {
         //     return redirect()->to('/dashboard')->with('error', 'Product not found');
         // }
-        
+
         // For now, return sample product data
         $product = [
             'id' => $productId,
@@ -512,7 +516,7 @@ $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
             'seller_name' => 'MCreateArts',
             'description' => 'Want to add some magic to your presentations? Our Encanto-themed PowerPoint template will transport your audience straight to the heart of the magical world of the Madrigal family! Whether you\'re working on a school project, business pitch, or creative presentation, this beginner-friendly template has everything you need to wow your audience.',
         ];
-        
+
         return view('product_details', ['product' => $product]);
     }
 
@@ -560,8 +564,8 @@ $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
 
         if (!$this->validate($rules)) {
             return redirect()->back()
-                            ->withInput()
-                            ->with('errors', $this->validator->getErrors());
+                ->withInput()
+                ->with('errors', $this->validator->getErrors());
         }
 
         $productName = trim((string) $this->request->getPost('product_name'));
@@ -689,34 +693,34 @@ $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
             }
 
             foreach ($assetFiles as $assetFile) {
-    if (!$assetFile || $assetFile->getError() === UPLOAD_ERR_NO_FILE) {
-        continue;
-    }
+                if (!$assetFile || $assetFile->getError() === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
 
-    if (!$assetFile->isValid()) {
-        return redirect()->back()
-            ->withInput()
-            ->with('error', 'One of the asset files could not be uploaded.');
-    }
+                if (!$assetFile->isValid()) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->with('error', 'One of the asset files could not be uploaded.');
+                }
 
-    $assetError = $this->validateUploadedAssetFile($assetFile);
-    if ($assetError !== null) {
-        return redirect()->back()
-            ->withInput()
-            ->with('error', $assetError);
-    }
+                $assetError = $this->validateUploadedAssetFile($assetFile);
+                if ($assetError !== null) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->with('error', $assetError);
+                }
 
-    $newName = $assetFile->getRandomName();
-    $assetFile->move($assetFileDir, $newName);
-    $assetFilePaths[] = 'uploads/product-files/' . $newName;
-}
+                $newName = $assetFile->getRandomName();
+                $assetFile->move($assetFileDir, $newName);
+                $assetFilePaths[] = 'uploads/product-files/' . $newName;
+            }
         }
 
         $assetFilePaths = array_values(array_unique(array_filter($assetFilePaths)));
         if (empty($assetFilePaths) && $assetRedirectUrl === '') {
             return redirect()->back()
                 ->withInput()
-            ->with('error', 'Please provide at least one asset file or a redirect URL.');
+                ->with('error', 'Please provide at least one asset file or a redirect URL.');
         }
 
         $data = [
@@ -755,7 +759,7 @@ $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
         }
 
         return redirect()->to('/products')
-                        ->with('message', 'Product updated successfully!');
+            ->with('message', 'Product updated successfully!');
     }
 
     private function parsePathCollection(string $rawValue): array
@@ -864,16 +868,16 @@ $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
 
         // Verify by magic bytes — MIME type alone can be spoofed.
         $handle = @fopen($thumbnail->getTempName(), 'rb');
-        $magic  = $handle ? strtolower(bin2hex((string) fread($handle, 12))) : '';
+        $magic = $handle ? strtolower(bin2hex((string) fread($handle, 12))) : '';
         if ($handle) {
             fclose($handle);
         }
 
         $validPrefixes = [
-            'ffd8ff',                       // JPEG
-            '89504e47',                     // PNG
-            '47494638',                     // GIF
-            '424d',                         // BMP
+            'ffd8ff', // JPEG
+            '89504e47', // PNG
+            '47494638', // GIF
+            '424d', // BMP
             '52494646' . '????????' . '57454250', // WEBP (RIFF....WEBP)
         ];
 
