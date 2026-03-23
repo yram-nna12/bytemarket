@@ -248,84 +248,76 @@ class Orders extends BaseController
      * Securely serve a purchased product file for download.
      * Only buyers who have a completed order for the product may download it.
      */
-    public function downloadProduct(int $productId)
-    {
-        if (!session()->get('isLoggedIn')) {
-            return redirect()->to('/auth/login');
-        }
-
-        $userId = (int) (session()->get('userId') ?? 0);
-        if ($userId <= 0) {
-            return redirect()->to('/auth/login');
-        }
-
-        // Verify the buyer has a completed order containing this product
-        $db = \Config\Database::connect();
-        $owned = $db->table('orders o')
-            ->join('order_items oi', 'oi.order_id = o.order_id')
-            ->where('o.user_id', $userId)
-            ->where('oi.product_id', $productId)
-            ->groupStart()
-                ->where('o.status', 'completed')
-                ->orWhereIn('o.payment_status', ['completed', 'paid', 'success', 'succeeded'])
-            ->groupEnd()
-            ->limit(1)
-            ->get()
-            ->getRowArray();
-
-        if (!$owned) {
-            return $this->response->setStatusCode(403)
-                ->setBody('Access denied: you have not purchased this product.');
-        }
-
-        $productModel = new \App\Models\ProductModel();
-        $product = $productModel->find($productId);
-
-        if (!$product || empty($product['file_path'])) {
-            return $this->response->setStatusCode(404)->setBody('File not found.');
-        }
-
-        // file_path may be a JSON array — use the last entry (newest file)
-        $rawPath = (string) $product['file_path'];
-        $decoded = json_decode($rawPath, true);
-        if (is_array($decoded) && !empty($decoded)) {
-            $rawPath = (string) end($decoded);
-        }
-        // Strip JSON escape artifacts
-        $rawPath = str_replace('\\/', '/', $rawPath);
-
-        $absPath = FCPATH . ltrim($rawPath, '/');
-        if (!is_file($absPath)) {
-            return $this->response->setStatusCode(404)->setBody('File not available on server.');
-        }
-
-        $ext          = strtolower(pathinfo($absPath, PATHINFO_EXTENSION));
-        $safeTitle    = preg_replace('/[^a-zA-Z0-9_\-]/', '_', (string) ($product['title'] ?? 'product'));
-        $downloadName = $safeTitle . '.' . $ext;
-
-        // Determine the correct MIME type for the file extension
-        $mimeType = 'application/octet-stream'; // fallback
-        if ($ext !== '') {
-            $mimes = \Config\Mimes::$mimes;
-            if (isset($mimes[$ext])) {
-                $mimeTypes = $mimes[$ext];
-                // If it's an array, use the first (most common); otherwise use the string directly
-                $mimeType = is_array($mimeTypes) ? $mimeTypes[0] : $mimeTypes;
-            }
-        }
-
-        // Stream the file with proper headers
-        while (ob_get_level()) {
-            ob_end_clean();
-        }
-        header('Content-Type: ' . $mimeType);
-        header('Content-Disposition: attachment; filename="' . $downloadName . '"');
-        header('Content-Length: ' . filesize($absPath));
-        header('Cache-Control: no-cache, must-revalidate');
-        header('Pragma: no-cache');
-        readfile($absPath);
-        exit;
+   public function downloadProduct(int $productId)
+{
+    if (!session()->get('isLoggedIn')) {
+        return redirect()->to('/auth/login');
     }
+
+    $userId = (int) (session()->get('userId') ?? 0);
+    if ($userId <= 0) {
+        return redirect()->to('/auth/login');
+    }
+
+    $db = \Config\Database::connect();
+
+    $owned = $db->table('orders o')
+        ->join('order_items oi', 'oi.order_id = o.order_id')
+        ->where('o.user_id', $userId)
+        ->where('oi.product_id', $productId)
+        ->groupStart()
+            ->where('o.status', 'completed')
+            ->orWhereIn('o.payment_status', ['completed', 'paid', 'success', 'succeeded'])
+        ->groupEnd()
+        ->limit(1)
+        ->get()
+        ->getRowArray();
+
+    if (!$owned) {
+        return $this->response->setStatusCode(403)
+            ->setBody('Access denied: you have not purchased this product.');
+    }
+
+    $productModel = new \App\Models\ProductModel();
+    $product = $productModel->find($productId);
+
+    if (!$product || empty($product['file_path'])) {
+        return $this->response->setStatusCode(404)->setBody('File not found.');
+    }
+
+    $rawPath = (string) $product['file_path'];
+    $decoded = json_decode($rawPath, true);
+    if (is_array($decoded) && !empty($decoded)) {
+        $rawPath = (string) end($decoded);
+    }
+
+    $rawPath = str_replace('\\/', '/', $rawPath);
+    $absPath = FCPATH . ltrim($rawPath, '/');
+
+    if (!is_file($absPath)) {
+        return $this->response->setStatusCode(404)->setBody('File not available on server.');
+    }
+
+    $ext = strtolower(pathinfo($absPath, PATHINFO_EXTENSION));
+    $safeTitle = preg_replace('/[^a-zA-Z0-9_\-]/', '_', (string) ($product['title'] ?? 'product'));
+    $downloadName = $safeTitle . ($ext !== '' ? '.' . $ext : '');
+
+    $mimeType = 'application/octet-stream';
+    if ($ext === 'zip') {
+        $mimeType = 'application/zip';
+    } elseif ($ext !== '') {
+        $mimes = \Config\Mimes::$mimes;
+        if (isset($mimes[$ext])) {
+            $mimeTypes = $mimes[$ext];
+            $mimeType = is_array($mimeTypes) ? $mimeTypes[0] : $mimeTypes;
+        }
+    }
+
+    return $this->response
+        ->setHeader('Content-Type', $mimeType)
+        ->setHeader('Content-Disposition', 'attachment; filename="' . $downloadName . '"')
+        ->download($absPath, null);
+}
 
     /**
      * Submit a refund request for a purchased product item.

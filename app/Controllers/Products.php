@@ -15,6 +15,33 @@ class Products extends BaseController
         'image/webp',
         'image/bmp',
     ];
+    private const MAX_ASSET_FILE_SIZE_BYTES = 104_857_600; // 100 MB
+
+private const ALLOWED_ASSET_EXTENSIONS = [
+    'zip',
+    'pdf',
+    'ppt',
+    'pptx',
+    'doc',
+    'docx',
+    'xls',
+    'xlsx',
+    'txt',
+    'csv',
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'mp3',
+    'wav',
+    'mp4',
+    'mov',
+    'psd',
+    'ai',
+    'eps',
+    'fig',
+];
 
     private const ADULT_CONTENT_KEYWORDS = [
         'porn',
@@ -58,6 +85,28 @@ class Products extends BaseController
 
         return null;
     }
+
+    private function validateUploadedAssetFile(\CodeIgniter\HTTP\Files\UploadedFile $file): ?string
+{
+    if (!$file->isValid()) {
+        return 'One of the asset files is invalid.';
+    }
+
+    if ($file->getSize() > self::MAX_ASSET_FILE_SIZE_BYTES) {
+        return 'One of the asset files exceeds the 100MB size limit.';
+    }
+
+    $extension = strtolower((string) $file->getExtension());
+    if ($extension === '') {
+        return 'One of the asset files has no valid extension.';
+    }
+
+    if (!in_array($extension, self::ALLOWED_ASSET_EXTENSIONS, true)) {
+        return 'Unsupported asset file type: .' . $extension . '. Allowed types include ZIP, PDF, PPTX, DOCX, XLSX, images, audio, and video.';
+    }
+
+    return null;
+}
 
     /**
      * Display the product listing page with all seller's products.
@@ -287,32 +336,36 @@ $subcategory = trim((string) ($product['subcategory_name'] ?? ''));
             }
 
             if (!empty($productFiles)) {
-                $productFileDir = FCPATH . 'uploads/product-files/';
-                if (!is_dir($productFileDir)) {
-                    @mkdir($productFileDir, 0755, true);
-                }
+    $productFileDir = FCPATH . 'uploads/product-files/';
+    if (!is_dir($productFileDir)) {
+        @mkdir($productFileDir, 0755, true);
+    }
 
-                foreach ($productFiles as $productFile) {
-                    if ($productFile && $productFile->getError() === UPLOAD_ERR_NO_FILE) {
-                        continue;
-                    }
-
-                    if ($productFile && !$productFile->isValid()) {
-                        return redirect()->back()
-                            ->withInput()
-                            ->with('error', 'One of the product files could not be uploaded.');
-                    }
-
-                    if ($productFile && !$productFile->hasMoved()) {
-                        $newName = $productFile->getRandomName();
-                        $productFile->move($productFileDir, $newName);
-                        $productFilePaths[] = 'uploads/product-files/' . $newName;
-                    }
-                }
-            }
-
-            $productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
+    foreach ($productFiles as $productFile) {
+        if (!$productFile || $productFile->getError() === UPLOAD_ERR_NO_FILE) {
+            continue;
         }
+
+        if (!$productFile->isValid()) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'One of the product files could not be uploaded.');
+        }
+
+        $assetError = $this->validateUploadedAssetFile($productFile);
+        if ($assetError !== null) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', $assetError);
+        }
+
+        $newName = $productFile->getRandomName();
+        $productFile->move($productFileDir, $newName);
+        $productFilePaths[] = 'uploads/product-files/' . $newName;
+    }
+}
+
+$productFilePaths = array_values(array_unique(array_filter($productFilePaths)));
 
         $data = [
             'seller_id' => $sellerId,
@@ -636,20 +689,27 @@ $subcategory = trim((string) ($product['subcategory_name'] ?? ''));
             }
 
             foreach ($assetFiles as $assetFile) {
-                if (!$assetFile || $assetFile->getError() === UPLOAD_ERR_NO_FILE) {
-                    continue;
-                }
+    if (!$assetFile || $assetFile->getError() === UPLOAD_ERR_NO_FILE) {
+        continue;
+    }
 
-                if (!$assetFile->isValid()) {
-                    return redirect()->back()
-                        ->withInput()
-                        ->with('error', 'One of the asset files could not be uploaded.');
-                }
+    if (!$assetFile->isValid()) {
+        return redirect()->back()
+            ->withInput()
+            ->with('error', 'One of the asset files could not be uploaded.');
+    }
 
-                $newName = $assetFile->getRandomName();
-                $assetFile->move($assetFileDir, $newName);
-                $assetFilePaths[] = 'uploads/product-files/' . $newName;
-            }
+    $assetError = $this->validateUploadedAssetFile($assetFile);
+    if ($assetError !== null) {
+        return redirect()->back()
+            ->withInput()
+            ->with('error', $assetError);
+    }
+
+    $newName = $assetFile->getRandomName();
+    $assetFile->move($assetFileDir, $newName);
+    $assetFilePaths[] = 'uploads/product-files/' . $newName;
+}
         }
 
         $assetFilePaths = array_values(array_unique(array_filter($assetFilePaths)));
