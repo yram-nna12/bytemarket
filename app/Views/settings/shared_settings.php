@@ -202,11 +202,14 @@ if (!is_array($flashErrors)) {
             color: #fff;
         }
 
-        .method-form {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
+        .btn-green {
+            background: #28a745;
+            color: #fff;
+        }
+
+        .btn-muted {
+            background: #e5e7eb;
+            color: #374151;
         }
 
         .method-grid {
@@ -440,6 +443,164 @@ if (!is_array($flashErrors)) {
             flex-wrap: wrap;
         }
 
+        .chooser-modal {
+            width: 100%;
+            max-width: 360px;
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 20px 50px rgba(0,0,0,.18);
+            padding: 24px 20px 18px;
+        }
+
+        .chooser-title {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 800;
+            line-height: 1.35;
+            margin: 0 0 18px;
+            color: #111827;
+        }
+
+        .chooser-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .chooser-option {
+            width: 100%;
+            border: 1px solid #d9dce3;
+            background: #fff;
+            border-radius: 999px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+
+        .chooser-option:hover {
+            border-color: #2f80ed;
+            transform: translateY(-1px);
+        }
+
+        .chooser-option.is-selected {
+            background: #2f80ed;
+            color: #fff;
+            border-color: #2f80ed;
+        }
+
+        .chooser-option.is-disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .chooser-option.is-disabled:hover {
+            transform: none;
+            border-color: #d9dce3;
+        }
+
+        .chooser-option-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chooser-badge {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #6b7280;
+        }
+
+        .chooser-option.is-selected .chooser-badge {
+            color: rgba(255,255,255,.85);
+        }
+
+        .chooser-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        .chooser-form-box {
+            width: 100%;
+            max-width: 520px;
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 20px 50px rgba(0,0,0,.18);
+            padding: 24px 28px;
+        }
+
+        .chooser-form-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .chooser-form-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #111827;
+            margin: 0 0 4px;
+        }
+
+        .chooser-form-subtitle {
+            font-size: 12px;
+            color: #6b7280;
+            margin: 0;
+        }
+
+        .security-badges {
+            text-align: right;
+            font-size: 11px;
+            color: #2563eb;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .chooser-form-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .chooser-field label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .chooser-field input {
+            width: 100%;
+            height: 40px;
+            border: 0;
+            background: #e5e5e5;
+            border-radius: 4px;
+            padding: 0 12px;
+            font-size: 12px;
+            color: #444;
+        }
+
+        .chooser-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .chooser-note {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.5;
+        }
+
         @media (max-width: 768px) {
             .settings-shell {
                 margin: 0;
@@ -455,6 +616,14 @@ if (!is_array($flashErrors)) {
                 grid-template-columns: 1fr;
                 gap: 10px;
                 max-width: 230px;
+            }
+
+            .chooser-row-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .chooser-form-box {
+                padding: 20px 18px;
             }
         }
     </style>
@@ -538,7 +707,7 @@ if (!is_array($flashErrors)) {
         <div class="section">
             <div class="section-title">Payment Method</div>
 
-            <form action="<?= base_url('subscription/update_payment_method') ?>" method="post">
+            <form action="<?= base_url('subscription/update_payment_method') ?>" method="post" id="paymentMethodForm">
                 <?= csrf_field() ?>
 
                 <div class="method-grid">
@@ -568,7 +737,7 @@ if (!is_array($flashErrors)) {
 
                 <div class="method-actions">
                     <button type="submit" class="btn btn-blue">Save Payment Method</button>
-                    <a href="<?= base_url('subscription') ?>" class="icon-submit-btn" title="Add Payment Method">+</a>
+                    <button type="button" class="icon-submit-btn" id="openPaymentMethodChooser" title="Add Payment Method">+</button>
                 </div>
             </form>
         </div>
@@ -577,7 +746,7 @@ if (!is_array($flashErrors)) {
             <div class="section">
                 <div class="section-title">Cash Out Method</div>
 
-                <form action="<?= base_url('subscription/update_cashout') ?>" method="post">
+                <form action="<?= base_url('subscription/update_cashout') ?>" method="post" id="cashoutMethodForm">
                     <?= csrf_field() ?>
 
                     <div class="method-grid">
@@ -607,7 +776,7 @@ if (!is_array($flashErrors)) {
 
                     <div class="method-actions">
                         <button type="submit" class="btn btn-blue">Save Cash Out Method</button>
-                        <a href="<?= base_url('subscription') ?>" class="icon-submit-btn" title="Add Cash Out Method">+</a>
+                        <button type="button" class="icon-submit-btn" id="openCashoutMethodChooser" title="Add Cash Out Method">+</button>
                     </div>
                 </form>
             </div>
@@ -690,6 +859,142 @@ if (!is_array($flashErrors)) {
     </div>
 <?php endif; ?>
 
+<div class="overlay" id="paymentMethodChooserOverlay">
+    <div class="chooser-modal">
+        <h3 class="chooser-title">What mode of payment do you prefer?</h3>
+
+        <div class="chooser-list" id="paymentMethodChooserList">
+            <button type="button" class="chooser-option" data-target-form="payment" data-method="gcash">
+                <div class="chooser-option-left">
+                    <span class="method-logo logo-gcash">G</span>
+                    <span>GCash</span>
+                </div>
+            </button>
+
+            <button type="button" class="chooser-option" data-target-form="payment" data-method="maya">
+                <div class="chooser-option-left">
+                    <span class="method-logo logo-maya">M</span>
+                    <span>Maya</span>
+                </div>
+            </button>
+
+            <button type="button" class="chooser-option is-disabled" data-disabled="1">
+                <div class="chooser-option-left">
+                    <span class="method-logo" style="color:#003087;">P</span>
+                    <span>PayPal</span>
+                </div>
+                <span class="chooser-badge">Coming Soon</span>
+            </button>
+
+            <button type="button" class="chooser-option is-disabled" data-disabled="1">
+                <div class="chooser-option-left">
+                    <span class="method-logo" style="color:#2f80ed;">💳</span>
+                    <span>Credit / Debit Card</span>
+                </div>
+                <span class="chooser-badge">Coming Soon</span>
+            </button>
+        </div>
+
+        <div class="chooser-actions">
+            <button type="button" class="btn btn-muted" id="closePaymentMethodChooser">Cancel</button>
+            <button type="button" class="btn btn-green" id="continuePaymentMethodChooser" disabled>Continue</button>
+        </div>
+    </div>
+</div>
+
+<?php if ($isSeller): ?>
+<div class="overlay" id="cashoutMethodChooserOverlay">
+    <div class="chooser-modal">
+        <h3 class="chooser-title">What cash out method do you prefer?</h3>
+
+        <div class="chooser-list" id="cashoutMethodChooserList">
+            <button type="button" class="chooser-option" data-target-form="cashout" data-method="gcash">
+                <div class="chooser-option-left">
+                    <span class="method-logo logo-gcash">G</span>
+                    <span>GCash</span>
+                </div>
+            </button>
+
+            <button type="button" class="chooser-option" data-target-form="cashout" data-method="maya">
+                <div class="chooser-option-left">
+                    <span class="method-logo logo-maya">M</span>
+                    <span>Maya</span>
+                </div>
+            </button>
+
+            <button type="button" class="chooser-option is-disabled" data-disabled="1">
+                <div class="chooser-option-left">
+                    <span class="method-logo" style="color:#6b7280;">🏦</span>
+                    <span>Bank Transfer</span>
+                </div>
+                <span class="chooser-badge">Coming Soon</span>
+            </button>
+
+            <button type="button" class="chooser-option is-disabled" data-disabled="1">
+                <div class="chooser-option-left">
+                    <span class="method-logo" style="color:#6b7280;">📱</span>
+                    <span>Other Wallet</span>
+                </div>
+                <span class="chooser-badge">Coming Soon</span>
+            </button>
+        </div>
+
+        <div class="chooser-actions">
+            <button type="button" class="btn btn-muted" id="closeCashoutMethodChooser">Cancel</button>
+            <button type="button" class="btn btn-green" id="continueCashoutMethodChooser" disabled>Continue</button>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<div class="overlay" id="paymentMethodFormOverlay">
+    <div class="chooser-form-box">
+        <div class="chooser-form-header">
+            <div>
+                <h3 class="chooser-form-title" id="paymentMethodFormTitle">Payment Method</h3>
+                <p class="chooser-form-subtitle">All payments are secure and encrypted</p>
+            </div>
+            <div class="security-badges">
+                SSL<br>SECURED
+            </div>
+        </div>
+
+        <form id="paymentMethodQuickAddForm">
+            <div class="chooser-form-grid" id="paymentMethodDynamicFields"></div>
+
+            <div class="chooser-actions">
+                <button type="button" class="btn btn-muted" id="closePaymentMethodFormOverlay">Back</button>
+                <button type="submit" class="btn btn-green">Add Payment Method</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<?php if ($isSeller): ?>
+<div class="overlay" id="cashoutMethodFormOverlay">
+    <div class="chooser-form-box">
+        <div class="chooser-form-header">
+            <div>
+                <h3 class="chooser-form-title" id="cashoutMethodFormTitle">Cash Out Method</h3>
+                <p class="chooser-form-subtitle">All payout details are securely handled</p>
+            </div>
+            <div class="security-badges">
+                SECURE<br>PAYOUT
+            </div>
+        </div>
+
+        <form id="cashoutMethodQuickAddForm">
+            <div class="chooser-form-grid" id="cashoutMethodDynamicFields"></div>
+
+            <div class="chooser-actions">
+                <button type="button" class="btn btn-muted" id="closeCashoutMethodFormOverlay">Back</button>
+                <button type="submit" class="btn btn-green">Add Cash Out Method</button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
+
 <script>
 (() => {
     const radioGroups = document.querySelectorAll('input[type="radio"][name="payment_method"], input[type="radio"][name="cashout_method"]');
@@ -717,15 +1022,11 @@ if (!is_array($flashErrors)) {
     const cancelOverlay = document.getElementById('cancelMembershipOverlay');
 
     if (openCancelBtn && cancelOverlay) {
-        openCancelBtn.addEventListener('click', () => {
-            cancelOverlay.classList.add('show');
-        });
+        openCancelBtn.addEventListener('click', () => cancelOverlay.classList.add('show'));
     }
 
     if (closeCancelBtn && cancelOverlay) {
-        closeCancelBtn.addEventListener('click', () => {
-            cancelOverlay.classList.remove('show');
-        });
+        closeCancelBtn.addEventListener('click', () => cancelOverlay.classList.remove('show'));
     }
 
     if (cancelOverlay) {
@@ -735,6 +1036,180 @@ if (!is_array($flashErrors)) {
             }
         });
     }
+
+    function setupChooser(config) {
+        const openBtn = document.getElementById(config.openBtnId);
+        const chooserOverlay = document.getElementById(config.chooserOverlayId);
+        const chooserList = document.getElementById(config.chooserListId);
+        const closeChooserBtn = document.getElementById(config.closeChooserBtnId);
+        const continueBtn = document.getElementById(config.continueBtnId);
+        const formOverlay = document.getElementById(config.formOverlayId);
+        const closeFormBtn = document.getElementById(config.closeFormBtnId);
+        const formTitle = document.getElementById(config.formTitleId);
+        const dynamicFields = document.getElementById(config.dynamicFieldsId);
+        const quickAddForm = document.getElementById(config.quickAddFormId);
+        const targetForm = document.getElementById(config.targetFormId);
+        const targetRadioName = config.targetRadioName;
+        const targetSubmitSelector = config.targetSubmitSelector;
+
+        if (!openBtn || !chooserOverlay || !chooserList || !continueBtn || !formOverlay || !dynamicFields || !quickAddForm || !targetForm) {
+            return;
+        }
+
+        let selectedMethod = '';
+
+        function renderFields(method) {
+            if (method === 'gcash') {
+                formTitle.textContent = config.gcashTitle;
+                dynamicFields.innerHTML = `
+                    <div class="chooser-field">
+                        <label>Account Name</label>
+                        <input type="text" placeholder="Enter account name" required>
+                    </div>
+                    <div class="chooser-field">
+                        <label>GCash Number</label>
+                        <input type="text" placeholder="09XXXXXXXXX" required>
+                    </div>
+                    <div class="chooser-note">
+                        This will set GCash as your selected ${config.methodLabel.toLowerCase()}.
+                    </div>
+                `;
+                return;
+            }
+
+            if (method === 'maya') {
+                formTitle.textContent = config.mayaTitle;
+                dynamicFields.innerHTML = `
+                    <div class="chooser-field">
+                        <label>Account Name</label>
+                        <input type="text" placeholder="Enter account name" required>
+                    </div>
+                    <div class="chooser-field">
+                        <label>Maya Number</label>
+                        <input type="text" placeholder="09XXXXXXXXX" required>
+                    </div>
+                    <div class="chooser-note">
+                        This will set Maya as your selected ${config.methodLabel.toLowerCase()}.
+                    </div>
+                `;
+                return;
+            }
+
+            dynamicFields.innerHTML = '';
+        }
+
+        openBtn.addEventListener('click', () => {
+            selectedMethod = '';
+            continueBtn.disabled = true;
+            chooserList.querySelectorAll('.chooser-option').forEach(item => item.classList.remove('is-selected'));
+            chooserOverlay.classList.add('show');
+        });
+
+        closeChooserBtn?.addEventListener('click', () => {
+            chooserOverlay.classList.remove('show');
+        });
+
+        chooserOverlay.addEventListener('click', (event) => {
+            if (event.target === chooserOverlay) {
+                chooserOverlay.classList.remove('show');
+            }
+        });
+
+        chooserList.querySelectorAll('.chooser-option').forEach(option => {
+            if (option.dataset.disabled === '1') {
+                option.addEventListener('click', () => {
+                    alert('This method is not yet available in the current system.');
+                });
+                return;
+            }
+
+            option.addEventListener('click', () => {
+                chooserList.querySelectorAll('.chooser-option').forEach(item => item.classList.remove('is-selected'));
+                option.classList.add('is-selected');
+                selectedMethod = option.dataset.method || '';
+                continueBtn.disabled = selectedMethod === '';
+            });
+        });
+
+        continueBtn.addEventListener('click', () => {
+            if (!selectedMethod) return;
+            renderFields(selectedMethod);
+            chooserOverlay.classList.remove('show');
+            formOverlay.classList.add('show');
+        });
+
+        closeFormBtn?.addEventListener('click', () => {
+            formOverlay.classList.remove('show');
+            chooserOverlay.classList.add('show');
+        });
+
+        formOverlay.addEventListener('click', (event) => {
+            if (event.target === formOverlay) {
+                formOverlay.classList.remove('show');
+            }
+        });
+
+        quickAddForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            if (!selectedMethod) {
+                return;
+            }
+
+            const targetRadio = targetForm.querySelector(`input[type="radio"][name="${targetRadioName}"][value="${selectedMethod}"]`);
+            if (targetRadio) {
+                targetRadio.checked = true;
+                targetRadio.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            formOverlay.classList.remove('show');
+
+            const submitBtn = targetForm.querySelector(targetSubmitSelector);
+            if (submitBtn) {
+                submitBtn.click();
+            } else {
+                targetForm.submit();
+            }
+        });
+    }
+
+    setupChooser({
+        openBtnId: 'openPaymentMethodChooser',
+        chooserOverlayId: 'paymentMethodChooserOverlay',
+        chooserListId: 'paymentMethodChooserList',
+        closeChooserBtnId: 'closePaymentMethodChooser',
+        continueBtnId: 'continuePaymentMethodChooser',
+        formOverlayId: 'paymentMethodFormOverlay',
+        closeFormBtnId: 'closePaymentMethodFormOverlay',
+        formTitleId: 'paymentMethodFormTitle',
+        dynamicFieldsId: 'paymentMethodDynamicFields',
+        quickAddFormId: 'paymentMethodQuickAddForm',
+        targetFormId: 'paymentMethodForm',
+        targetRadioName: 'payment_method',
+        targetSubmitSelector: 'button[type="submit"].btn-blue',
+        gcashTitle: 'Payment Method: GCash',
+        mayaTitle: 'Payment Method: Maya',
+        methodLabel: 'Payment Method'
+    });
+
+    setupChooser({
+        openBtnId: 'openCashoutMethodChooser',
+        chooserOverlayId: 'cashoutMethodChooserOverlay',
+        chooserListId: 'cashoutMethodChooserList',
+        closeChooserBtnId: 'closeCashoutMethodChooser',
+        continueBtnId: 'continueCashoutMethodChooser',
+        formOverlayId: 'cashoutMethodFormOverlay',
+        closeFormBtnId: 'closeCashoutMethodFormOverlay',
+        formTitleId: 'cashoutMethodFormTitle',
+        dynamicFieldsId: 'cashoutMethodDynamicFields',
+        quickAddFormId: 'cashoutMethodQuickAddForm',
+        targetFormId: 'cashoutMethodForm',
+        targetRadioName: 'cashout_method',
+        targetSubmitSelector: 'button[type="submit"].btn-blue',
+        gcashTitle: 'Cash Out Method: GCash',
+        mayaTitle: 'Cash Out Method: Maya',
+        methodLabel: 'Cash Out Method'
+    });
 })();
 </script>
 </body>
