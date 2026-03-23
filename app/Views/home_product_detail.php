@@ -259,11 +259,10 @@
         }
 
         .btn {
-            height: 34px;
             border: none;
             border-radius: 3px;
-            font-size: 9px;
-            font-weight: 700;
+            font-size: 15px;
+            font-weight: 650;
             color: #ffffff;
             cursor: pointer;
             text-transform: uppercase;
@@ -271,7 +270,6 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 120px;
         }
 
         .btn-cart { background: #3f8fd8; }
