@@ -30,7 +30,7 @@ if (!is_array($flashErrors)) {
         }
 
         body {
-            margin: 0;
+            margin: 130px;
             background: #f5f6f8;
             color: #1f2937;
         }
@@ -38,8 +38,6 @@ if (!is_array($flashErrors)) {
         .settings-shell {
             max-width: 1120px;
             margin: 28px auto 40px;
-            background: #fff;
-            border: 1px solid #e6e7eb;
             position: relative;
             overflow: hidden;
         }
