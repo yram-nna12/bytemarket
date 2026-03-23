@@ -698,7 +698,7 @@
                         <ul class="notification-list" role="list">
                             <?php foreach ($todayNotifications as $notification): ?>
                                 <li role="listitem">
-                                    <a href="<?= base_url('notifications/read/' . ($notification['id'] ?? '#')) ?>"
+                                    <a href="javascript:void(0)"
                                        class="notification-item <?= (isset($notification['read']) && !$notification['read']) ? 'unread' : '' ?>"
                                        aria-label="Notification: <?= htmlspecialchars($notification['message'] ?? '') ?>"
                                        data-notification-id="<?= (int) ($notification['id'] ?? 0) ?>"
@@ -1270,34 +1270,47 @@
         }
 
         document.querySelectorAll('.notification-item').forEach(item => {
-            item.addEventListener('click', function(e) {
-                const refundPayload = this.getAttribute('data-refund');
-                const orderPayload = this.getAttribute('data-order');
+    item.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
 
-                if (!refundPayload && !orderPayload) {
+        const refundPayload = this.getAttribute('data-refund');
+        const orderPayload = this.getAttribute('data-order');
+        const notificationType = String(this.getAttribute('data-notification-type') || '').toLowerCase();
+
+        markNotificationRead(this);
+
+        try {
+            if (refundPayload) {
+                const parsedRefund = JSON.parse(refundPayload);
+                openRefundDetailModal(parsedRefund);
+                return;
+            }
+
+            if (orderPayload) {
+                const parsedOrder = JSON.parse(orderPayload);
+
+                if (notificationType.includes('refund')) {
+                    alert('Refund notification clicked, but refund payload is missing. Please check rendered HTML data-refund.');
                     return;
                 }
 
-                e.preventDefault();
-                markNotificationRead(this);
+                openOrderDetailModal(parsedOrder);
+                return;
+            }
 
-                try {
-                    const notificationType = String(this.getAttribute('data-notification-type') || '').toLowerCase();
+            if (notificationType.includes('refund')) {
+                alert('Refund notification has no attached refund details.');
+                return;
+            }
 
-                    if (refundPayload) {
-                        openRefundDetailModal(JSON.parse(refundPayload));
-                    } else if (notificationType.includes('refund')) {
-                        alert('Refund notification detected, but refund details were not attached by the backend.');
-                    } else if (orderPayload) {
-                        openOrderDetailModal(JSON.parse(orderPayload));
-                    } else {
-                        window.location.href = this.getAttribute('href') || '<?= base_url('notifications') ?>';
-                    }
-                } catch (error) {
-                    window.location.href = this.getAttribute('href') || '<?= base_url('notifications') ?>';
-                }
-            });
-        });
+            alert('No details found for this notification.');
+        } catch (error) {
+            console.error('Notification click error:', error);
+            alert('Failed to open notification details.');
+        }
+    });
+});
 
         const notificationItems = document.querySelectorAll('.notification-item');
         notificationItems.forEach((item, index) => {
