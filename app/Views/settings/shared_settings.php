@@ -2,7 +2,6 @@
 $isBuyer = ($userRole ?? 'buyer') === 'buyer';
 $isSeller = ($userRole ?? '') === 'seller';
 $isMembershipActive = ($membershipStatus ?? 'none') === 'active';
-$isMembershipPending = in_array(($membershipStatus ?? 'none'), ['expired', 'none'], true);
 
 $paymentMethods = is_array($paymentMethods ?? null) ? $paymentMethods : [];
 $cashOutMethods = is_array($cashOutMethods ?? null) ? $cashOutMethods : [];
@@ -76,13 +75,6 @@ if (!is_array($flashErrors)) {
             position: relative;
             z-index: 1;
             padding: 26px 34px 36px;
-        }
-
-        .settings-heading {
-            margin: 0 0 18px;
-            font-size: 28px;
-            font-weight: 800;
-            color: #111827;
         }
 
         .section {
@@ -192,6 +184,8 @@ if (!is_array($flashErrors)) {
             cursor: pointer;
             transition: .18s ease;
             line-height: 1;
+            text-decoration: none;
+            display: inline-block;
         }
 
         .btn:hover {
@@ -292,23 +286,30 @@ if (!is_array($flashErrors)) {
             transform: scale(1.04);
         }
 
+        .method-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 12px;
+        }
+
         .icon-submit-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 2px solid #2f80ed;
-    background: transparent;
-    color: #2f80ed;
-    display: inline-grid;
-    place-items: center;
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0;
-    transition: .18s ease;
-    text-decoration: none;
-    flex: 0 0 28px;
-}
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid #2f80ed;
+            background: transparent;
+            color: #2f80ed;
+            display: inline-grid;
+            place-items: center;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0;
+            transition: .18s ease;
+            text-decoration: none;
+            flex: 0 0 28px;
+        }
 
         .icon-submit-btn:hover {
             transform: translateY(-1px);
@@ -392,6 +393,53 @@ if (!is_array($flashErrors)) {
             margin-top: 12px;
         }
 
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, .38);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+
+        .overlay.show {
+            display: flex !important;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 20px 50px rgba(0,0,0,.18);
+            padding: 24px;
+            text-align: center;
+        }
+
+        .modal-box h3 {
+            margin: 0 0 10px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .modal-box p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #4b5563;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
         @media (max-width: 768px) {
             .settings-shell {
                 margin: 0;
@@ -409,52 +457,6 @@ if (!is_array($flashErrors)) {
                 max-width: 230px;
             }
         }
-        .overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(17, 24, 39, .38);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    z-index: 1000;
-}
-
-.overlay.show {
-    display: flex !important;
-}
-
-.modal-box {
-    width: 100%;
-    max-width: 420px;
-    background: #fff;
-    border-radius: 14px;
-    box-shadow: 0 20px 50px rgba(0,0,0,.18);
-    padding: 24px;
-    text-align: center;
-}
-
-.modal-box h3 {
-    margin: 0 0 10px;
-    font-size: 20px;
-    font-weight: 700;
-    color: #111827;
-}
-
-.modal-box p {
-    margin: 0 0 18px;
-    font-size: 13px;
-    line-height: 1.6;
-    color: #4b5563;
-}
-
-.modal-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-}
     </style>
 </head>
 <body>
@@ -536,78 +538,78 @@ if (!is_array($flashErrors)) {
         <div class="section">
             <div class="section-title">Payment Method</div>
 
-            <form action="<?= base_url('subscription/update_payment_method') ?>" method="post" class="method-form">
-    <?= csrf_field() ?>
+            <form action="<?= base_url('subscription/update_payment_method') ?>" method="post">
+                <?= csrf_field() ?>
 
-    <div class="method-grid">
-        <?php foreach ($paymentMethods as $method): ?>
-            <?php
-                $code = strtolower(trim((string) ($method['code'] ?? '')));
-                $label = (string) ($method['label'] ?? ucfirst($code));
-                $isDefault = (bool) ($method['is_default'] ?? false);
-            ?>
-            <label class="method-card <?= $isDefault ? 'is-selected' : '' ?>">
-                <div class="method-left">
-                    <div class="method-logo <?= $code === 'maya' ? 'logo-maya' : 'logo-gcash' ?>">
-                        <?= $code === 'maya' ? 'M' : 'G' ?>
-                    </div>
-                    <div class="method-text">
-                        <span class="method-name"><?= esc($label) ?></span>
-                        <?php if ($isDefault): ?>
-                            <span class="method-badge">Default</span>
-                        <?php endif; ?>
-                    </div>
+                <div class="method-grid">
+                    <?php foreach ($paymentMethods as $method): ?>
+                        <?php
+                            $code = strtolower(trim((string) ($method['code'] ?? '')));
+                            $label = (string) ($method['label'] ?? ucfirst($code));
+                            $isDefault = (bool) ($method['is_default'] ?? false);
+                        ?>
+                        <label class="method-card <?= $isDefault ? 'is-selected' : '' ?>">
+                            <div class="method-left">
+                                <div class="method-logo <?= $code === 'maya' ? 'logo-maya' : 'logo-gcash' ?>">
+                                    <?= $code === 'maya' ? 'M' : 'G' ?>
+                                </div>
+                                <div class="method-text">
+                                    <span class="method-name"><?= esc($label) ?></span>
+                                    <?php if ($isDefault): ?>
+                                        <span class="method-badge">Default</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+
+                            <input type="radio" name="payment_method" value="<?= esc($code) ?>" <?= $isDefault ? 'checked' : '' ?>>
+                        </label>
+                    <?php endforeach; ?>
                 </div>
 
-                <input type="radio" name="payment_method" value="<?= esc($code) ?>" <?= $isDefault ? 'checked' : '' ?>>
-            </label>
-        <?php endforeach; ?>
-    </div>
-
-    <div style="display:flex; gap:10px; align-items:center;">
-        <button type="submit" class="btn btn-blue">Save Payment Method</button>
-        <a href="<?= base_url('subscription') ?>" class="icon-submit-btn" title="Add Payment Method">+</a>
-    </div>
-</form>
+                <div class="method-actions">
+                    <button type="submit" class="btn btn-blue">Save Payment Method</button>
+                    <a href="<?= base_url('subscription') ?>" class="icon-submit-btn" title="Add Payment Method">+</a>
+                </div>
+            </form>
         </div>
 
         <?php if ($isSeller): ?>
             <div class="section">
                 <div class="section-title">Cash Out Method</div>
 
-                <form action="<?= base_url('subscription/update_cashout') ?>" method="post" class="method-form">
-    <?= csrf_field() ?>
+                <form action="<?= base_url('subscription/update_cashout') ?>" method="post">
+                    <?= csrf_field() ?>
 
-    <div class="method-grid">
-        <?php foreach ($cashOutMethods as $method): ?>
-            <?php
-                $code = strtolower(trim((string) ($method['code'] ?? '')));
-                $label = (string) ($method['label'] ?? ucfirst($code));
-                $isDefault = (bool) ($method['is_default'] ?? false);
-            ?>
-            <label class="method-card <?= $isDefault ? 'is-selected' : '' ?>">
-                <div class="method-left">
-                    <div class="method-logo <?= $code === 'maya' ? 'logo-maya' : 'logo-gcash' ?>">
-                        <?= $code === 'maya' ? 'M' : 'G' ?>
+                    <div class="method-grid">
+                        <?php foreach ($cashOutMethods as $method): ?>
+                            <?php
+                                $code = strtolower(trim((string) ($method['code'] ?? '')));
+                                $label = (string) ($method['label'] ?? ucfirst($code));
+                                $isDefault = (bool) ($method['is_default'] ?? false);
+                            ?>
+                            <label class="method-card <?= $isDefault ? 'is-selected' : '' ?>">
+                                <div class="method-left">
+                                    <div class="method-logo <?= $code === 'maya' ? 'logo-maya' : 'logo-gcash' ?>">
+                                        <?= $code === 'maya' ? 'M' : 'G' ?>
+                                    </div>
+                                    <div class="method-text">
+                                        <span class="method-name"><?= esc($label) ?></span>
+                                        <?php if ($isDefault): ?>
+                                            <span class="method-badge">Default</span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+
+                                <input type="radio" name="cashout_method" value="<?= esc($code) ?>" <?= $isDefault ? 'checked' : '' ?>>
+                            </label>
+                        <?php endforeach; ?>
                     </div>
-                    <div class="method-text">
-                        <span class="method-name"><?= esc($label) ?></span>
-                        <?php if ($isDefault): ?>
-                            <span class="method-badge">Default</span>
-                        <?php endif; ?>
+
+                    <div class="method-actions">
+                        <button type="submit" class="btn btn-blue">Save Cash Out Method</button>
+                        <a href="<?= base_url('subscription') ?>" class="icon-submit-btn" title="Add Cash Out Method">+</a>
                     </div>
-                </div>
-
-                <input type="radio" name="cashout_method" value="<?= esc($code) ?>" <?= $isDefault ? 'checked' : '' ?>>
-            </label>
-        <?php endforeach; ?>
-    </div>
-
-    <div style="display:flex; gap:10px; align-items:center;">
-        <button type="submit" class="btn btn-blue">Save Cash Out Method</button>
-        <a href="<?= base_url('subscription') ?>" class="icon-submit-btn" title="Add Cash Out Method">+</a>
-    </div>
-</form>
+                </form>
             </div>
         <?php endif; ?>
 
@@ -648,60 +650,16 @@ if (!is_array($flashErrors)) {
                 </div>
 
                 <div class="membership-actions">
-                    <a href="<?= base_url('subscription') ?>" class="btn btn-red">Cancel Membership</a>
+                    <button type="button" class="btn btn-red" id="openCancelMembershipModal">Cancel Membership</button>
                 </div>
             <?php else: ?>
-                <div class="section">
-    <div class="section-title">Membership Status</div>
+                <div class="membership-line">
+                    <div class="membership-pending">Pending</div>
+                </div>
 
-    <?php if ($isSeller && $isMembershipActive): ?>
-        <div class="membership-line">
-            <div class="membership-active"><?= esc($membershipLabel ?: 'Active') ?></div>
-            <div class="membership-date">
-                valid until <?= esc((string) ($membershipCard['valid_until'] ?? '—')) ?>
-            </div>
-        </div>
-
-        <div class="membership-card">
-            <div class="membership-card-brand">ByteMarket</div>
-            <div class="membership-card-title">
-                <?= esc((string) ($membershipCard['title'] ?? 'Seller Membership')) ?>
-            </div>
-
-            <div>
-                <span class="membership-price"><?= esc((string) ($membershipCard['price'] ?? '₱ 99.00')) ?></span>
-                <span class="membership-period"><?= esc((string) ($membershipCard['period'] ?? '/month')) ?></span>
-            </div>
-
-            <div class="membership-start">
-                started at <?= esc((string) ($membershipCard['started_at'] ?? '—')) ?>
-            </div>
-
-            <?php $features = is_array($membershipCard['features'] ?? null) ? $membershipCard['features'] : []; ?>
-            <?php if (!empty($features)): ?>
-                <ul class="membership-features">
-                    <?php foreach ($features as $feature): ?>
-                        <li><?= esc((string) $feature) ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-        </div>
-
-        <div class="membership-actions">
-            <button type="button" class="btn btn-red" id="openCancelMembershipModal">Cancel Membership</button>
-        </div>
-    <?php else: ?>
-        <div class="membership-line">
-            <div class="membership-pending">
-                <?= esc(($membershipStatus ?? 'none') === 'pending' ? 'Pending' : 'Pending') ?>
-            </div>
-        </div>
-
-        <div class="membership-actions">
-            <a href="<?= base_url('subscription') ?>" class="btn btn-blue">Apply for Membership</a>
-        </div>
-    <?php endif; ?>
-</div>
+                <div class="membership-actions">
+                    <a href="<?= base_url('subscription') ?>" class="btn btn-blue">Apply for Membership</a>
+                </div>
             <?php endif; ?>
         </div>
     </div>
@@ -710,8 +668,9 @@ if (!is_array($flashErrors)) {
 <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
     <?= $this->include('footer') ?>
 <?php endif; ?>
+
 <?php if ($isSeller && $isMembershipActive): ?>
-    <div class="overlay" id="cancelMembershipOverlay" style="display:none;">
+    <div class="overlay" id="cancelMembershipOverlay">
         <div class="modal-box">
             <h3>Are you sure you want to cancel your membership?</h3>
             <p>
@@ -760,14 +719,12 @@ if (!is_array($flashErrors)) {
     if (openCancelBtn && cancelOverlay) {
         openCancelBtn.addEventListener('click', () => {
             cancelOverlay.classList.add('show');
-            cancelOverlay.style.display = 'flex';
         });
     }
 
     if (closeCancelBtn && cancelOverlay) {
         closeCancelBtn.addEventListener('click', () => {
             cancelOverlay.classList.remove('show');
-            cancelOverlay.style.display = 'none';
         });
     }
 
@@ -775,7 +732,6 @@ if (!is_array($flashErrors)) {
         cancelOverlay.addEventListener('click', (event) => {
             if (event.target === cancelOverlay) {
                 cancelOverlay.classList.remove('show');
-                cancelOverlay.style.display = 'none';
             }
         });
     }

@@ -1553,7 +1553,7 @@
                     <span>My Orders</span>
                 </a>
 
-                <a href="<?= base_url('settings') ?>" class="modal-option active" id="btnAccountSettings">
+                <a href="<?= base_url('settings') ?>" class="modal-option" id="btnAccountSettings">
                     <span class="modal-option-icon">
                             <svg viewBox="0 0 24 24">
                             <path d="M9 2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
