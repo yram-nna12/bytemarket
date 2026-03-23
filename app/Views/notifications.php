@@ -44,7 +44,6 @@
             padding-top: 88px;
         }
 
-        /* === NAVIGATION BAR === */
         .navbar {
             width: 100%;
             background: var(--black);
@@ -99,7 +98,6 @@
             border-bottom: 2px solid var(--blue);
         }
 
-        /* === MAIN CONTAINER === */
         .container {
             max-width: 900px;
             margin: 0 auto;
@@ -132,7 +130,6 @@
             font-weight: 600;
         }
 
-        /* === NOTIFICATIONS SECTION === */
         .notifications-container {
             display: flex;
             flex-direction: column;
@@ -162,7 +159,6 @@
             margin: 0;
         }
 
-        /* === NOTIFICATION ITEM === */
         .notification-item {
             display: flex;
             align-items: flex-start;
@@ -198,7 +194,6 @@
             background-color: rgba(48, 139, 229, 0.05);
         }
 
-        /* === NOTIFICATION INDICATOR (DOT) === */
         .notification-indicator {
             width: 12px;
             height: 12px;
@@ -215,7 +210,6 @@
             opacity: 1;
         }
 
-        /* === NOTIFICATION CONTENT === */
         .notification-content {
             flex: 1;
             display: flex;
@@ -247,7 +241,6 @@
             color: #8a8a8a;
         }
 
-        /* === EMPTY STATE === */
         .empty-state {
             text-align: center;
             padding: 60px 32px;
@@ -544,7 +537,6 @@
             background: #6b7280;
         }
 
-        /* === RESPONSIVE DESIGN === */
         @media (max-width: 768px) {
             .container {
                 padding: calc(56px + 24px) 16px 24px 16px;
@@ -614,7 +606,6 @@
             }
         }
 
-        /* === ACCESSIBILITY === */
         .skiplink {
             position: absolute;
             top: -40px;
@@ -636,7 +627,6 @@
             outline-offset: 2px;
         }
 
-        /* === ANIMATIONS === */
         @keyframes fadeIn {
             from {
                 opacity: 0;
@@ -678,18 +668,14 @@
     </style>
 </head>
 <body>
-    <!-- SKIP TO CONTENT LINK -->
     <a href="#main-content" class="skiplink">Skip to main content</a>
 
-    <!-- MAIN CONTENT -->
     <main class="container" id="main-content">
-        <!-- PAGE HEADER -->
         <div class="page-header">
             <h1 class="page-title">Notifications</h1>
             <p class="page-subtitle">You have <span class="count"><?= isset($todayCount) ? $todayCount : 0 ?> notifications</span> today.</p>
         </div>
 
-        <!-- SUCCESS/ERROR ALERTS -->
         <?php if (session()->has('success')): ?>
             <div style="padding: 16px; border-radius: 8px; margin-bottom: 24px; background: rgba(36, 158, 47, 0.1); border: 1px solid var(--green); color: var(--green); font-size: 14px;">
                 <?= htmlspecialchars(session('success')) ?>
@@ -702,29 +688,27 @@
             </div>
         <?php endif; ?>
 
-        <!-- NOTIFICATIONS CONTAINER -->
         <div class="notifications-container" role="main" aria-label="Notifications">
 
-            <!-- TODAY SECTION -->
             <?php if (!empty($todayNotifications) || (isset($showPlaceholder) && $showPlaceholder)): ?>
                 <section class="notification-section" aria-labelledby="today-section-title">
                     <h2 class="notification-section-title" id="today-section-title">Today</h2>
-                    
+
                     <?php if (!empty($todayNotifications)): ?>
                         <ul class="notification-list" role="list">
                             <?php foreach ($todayNotifications as $notification): ?>
                                 <li role="listitem">
-                                                <a href="<?= base_url('notifications/read/' . ($notification['id'] ?? '#')) ?>"
+                                    <a href="<?= base_url('notifications/read/' . ($notification['id'] ?? '#')) ?>"
                                        class="notification-item <?= (isset($notification['read']) && !$notification['read']) ? 'unread' : '' ?>"
-                                                    aria-label="Notification: <?= htmlspecialchars($notification['message'] ?? '') ?>"
-                                                    data-notification-id="<?= (int) ($notification['id'] ?? 0) ?>"
-                                                    data-notification-type="<?= htmlspecialchars((string) ($notification['type'] ?? ''), ENT_QUOTES) ?>"
-                                                    data-read-url="<?= base_url('notifications/read/' . ($notification['id'] ?? 0)) ?>"
-                                                    <?php if (!empty($notification['refund_details']) && is_array($notification['refund_details'])): ?>data-refund='<?= htmlspecialchars((string) json_encode($notification['refund_details'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'<?php endif; ?>
-                                                    <?php if (!empty($notification['order_details']) && is_array($notification['order_details'])): ?>data-order='<?= htmlspecialchars((string) json_encode($notification['order_details'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'<?php endif; ?>>
-                                        
+                                       aria-label="Notification: <?= htmlspecialchars($notification['message'] ?? '') ?>"
+                                       data-notification-id="<?= (int) ($notification['id'] ?? 0) ?>"
+                                       data-notification-type="<?= htmlspecialchars((string) ($notification['type'] ?? ''), ENT_QUOTES) ?>"
+                                       data-read-url="<?= base_url('notifications/read/' . ($notification['id'] ?? 0)) ?>"
+                                       <?php if (!empty($notification['refund_details']) && is_array($notification['refund_details'])): ?>data-refund='<?= htmlspecialchars((string) json_encode($notification['refund_details'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'<?php endif; ?>
+                                       <?php if (!empty($notification['order_details']) && is_array($notification['order_details'])): ?>data-order='<?= htmlspecialchars((string) json_encode($notification['order_details'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'<?php endif; ?>>
+
                                         <div class="notification-indicator" aria-hidden="true"></div>
-                                        
+
                                         <div class="notification-content">
                                             <div class="notification-message">
                                                 <span class="notification-status">Successfully</span> <?= htmlspecialchars($notification['message'] ?? '') ?>
@@ -750,26 +734,25 @@
                 </section>
             <?php endif; ?>
 
-            <!-- THIS WEEK SECTION -->
             <?php if (!empty($weekNotifications) || (isset($showPlaceholder) && $showPlaceholder)): ?>
                 <section class="notification-section" aria-labelledby="week-section-title">
                     <h2 class="notification-section-title" id="week-section-title">This Week</h2>
-                    
+
                     <?php if (!empty($weekNotifications)): ?>
                         <ul class="notification-list" role="list">
                             <?php foreach ($weekNotifications as $notification): ?>
                                 <li role="listitem">
-                                                <a href="<?= base_url('notifications/read/' . ($notification['id'] ?? '#')) ?>"
+                                    <a href="<?= base_url('notifications/read/' . ($notification['id'] ?? '#')) ?>"
                                        class="notification-item <?= (isset($notification['read']) && !$notification['read']) ? 'unread' : '' ?>"
-                                                    aria-label="Notification: <?= htmlspecialchars($notification['message'] ?? '') ?>"
-                                                    data-notification-id="<?= (int) ($notification['id'] ?? 0) ?>"
-                                                    data-notification-type="<?= htmlspecialchars((string) ($notification['type'] ?? ''), ENT_QUOTES) ?>"
-                                                    data-read-url="<?= base_url('notifications/read/' . ($notification['id'] ?? 0)) ?>"
-                                                    <?php if (!empty($notification['refund_details']) && is_array($notification['refund_details'])): ?>data-refund='<?= htmlspecialchars((string) json_encode($notification['refund_details'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'<?php endif; ?>
-                                                    <?php if (!empty($notification['order_details']) && is_array($notification['order_details'])): ?>data-order='<?= htmlspecialchars((string) json_encode($notification['order_details'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'<?php endif; ?>>
-                                        
+                                       aria-label="Notification: <?= htmlspecialchars($notification['message'] ?? '') ?>"
+                                       data-notification-id="<?= (int) ($notification['id'] ?? 0) ?>"
+                                       data-notification-type="<?= htmlspecialchars((string) ($notification['type'] ?? ''), ENT_QUOTES) ?>"
+                                       data-read-url="<?= base_url('notifications/read/' . ($notification['id'] ?? 0)) ?>"
+                                       <?php if (!empty($notification['refund_details']) && is_array($notification['refund_details'])): ?>data-refund='<?= htmlspecialchars((string) json_encode($notification['refund_details'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'<?php endif; ?>
+                                       <?php if (!empty($notification['order_details']) && is_array($notification['order_details'])): ?>data-order='<?= htmlspecialchars((string) json_encode($notification['order_details'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>'<?php endif; ?>>
+
                                         <div class="notification-indicator" aria-hidden="true"></div>
-                                        
+
                                         <div class="notification-content">
                                             <div class="notification-message">
                                                 <span class="notification-status">Successfully</span> <?= htmlspecialchars($notification['message'] ?? '') ?>
@@ -795,7 +778,6 @@
                 </section>
             <?php endif; ?>
 
-            <!-- NO NOTIFICATIONS AT ALL -->
             <?php if (empty($todayNotifications) && empty($weekNotifications) && (!isset($showPlaceholder) || !$showPlaceholder)): ?>
                 <section class="notification-section">
                     <div class="empty-state">
@@ -842,14 +824,13 @@
                     <div class="refund-detail-value" id="refundDetailDecision">-</div>
                 </div>
                 <div class="refund-detail-item" id="refundDetailItemStatus">
-    <div class="refund-detail-label">Status</div>
-    <div class="refund-detail-value" id="refundDetailStatus">-</div>
-</div>
-
-<div class="refund-detail-item wide" id="refundDetailItemDecisionMessage">
-    <div class="refund-detail-label">System Message</div>
-    <div class="refund-detail-value" id="refundDetailDecisionMessage">-</div>
-</div>
+                    <div class="refund-detail-label">Status</div>
+                    <div class="refund-detail-value" id="refundDetailStatus">-</div>
+                </div>
+                <div class="refund-detail-item wide" id="refundDetailItemDecisionMessage">
+                    <div class="refund-detail-label">System Message</div>
+                    <div class="refund-detail-value" id="refundDetailDecisionMessage">-</div>
+                </div>
                 <div class="refund-detail-item" id="refundDetailItemReason">
                     <div class="refund-detail-label">Reason</div>
                     <div class="refund-detail-value" id="refundDetailReason">-</div>
@@ -1012,7 +993,6 @@
                     stepEl.classList.add('is-pending');
                 }
             }
-
         }
 
         function openRefundDetailModal(details) {
@@ -1020,18 +1000,24 @@
                 return;
             }
 
+            applyText('refundDetailModalTitle', 'Refund Notification');
+            applyText('refundDetailModalSubtitle', 'Refund details');
+
             const createdAtLabel = document.querySelector('#refundDetailItemCreatedAt .refund-detail-label');
             if (createdAtLabel) {
                 createdAtLabel.textContent = 'Requested At';
             }
 
+            setVisible('refundDetailItemProduct', true);
+            setVisible('refundDetailItemOrderId', true);
+            setVisible('refundDetailItemCreatedAt', true);
             setVisible('refundDetailItemPaymentId', true);
-setVisible('refundDetailItemDecision', true);
-setVisible('refundDetailItemStatus', true);
-setVisible('refundDetailItemDecisionMessage', true);
-setVisible('refundDetailItemReason', true);
-setVisible('refundDetailItemNotes', true);
-setVisible('refundProcessTracker', true, 'block');
+            setVisible('refundDetailItemDecision', true);
+            setVisible('refundDetailItemStatus', true);
+            setVisible('refundDetailItemDecisionMessage', true);
+            setVisible('refundDetailItemReason', true);
+            setVisible('refundDetailItemNotes', true);
+            setVisible('refundProcessTracker', true, 'block');
 
             const thumb = document.getElementById('refundDetailThumb');
             const thumbFallback = document.getElementById('refundDetailThumbFallback');
@@ -1063,19 +1049,17 @@ setVisible('refundProcessTracker', true, 'block');
             applyText('refundDetailPaymentId', String(details.payment_id || details.order_number || details.order_id || '-'));
             applyText('refundDetailDecision', formatReadableLabel(details.refund_decision || '-'));
             applyText('refundDetailStatus', formatReadableLabel(details.status || '-'));
-applyText('refundDetailDecisionMessage', String(details.decision_message || '').trim() || 'No extra system message.');
+            applyText('refundDetailDecisionMessage', String(details.decision_message || '').trim() || 'No extra system message.');
             applyText('refundDetailReason', formatReadableLabel(details.reason || '-'));
             applyText('refundDetailCreatedAt', formatDateTime(details.created_at || ''));
             applyText('refundDetailNotes', String(details.buyer_notes || '').trim() || 'No additional notes.');
             updateRefundTracker(details);
 
-            // Notify-seller button (buyer-side) — only for approved refunds, buyer view.
             currentRefundId = Number(details.refund_id || 0);
             const notifyWrap = document.getElementById('refundNotifySellerWrap');
             const notifyBtn  = document.getElementById('refundNotifySellerBtn');
             const notifyText = document.getElementById('refundNotifySellerBtnText');
 
-            // Create-refund button (seller-side) — only for refund_reverse_payment notifications.
             const createWrap = document.getElementById('refundCreateRefundWrap');
             const createBtn  = document.getElementById('refundCreateRefundBtn');
             const createText = document.getElementById('refundCreateRefundBtnText');
@@ -1172,14 +1156,13 @@ applyText('refundDetailDecisionMessage', String(details.decision_message || '').
             setVisible('refundDetailItemProduct', true);
             setVisible('refundDetailItemOrderId', true);
             setVisible('refundDetailItemCreatedAt', true);
-
             setVisible('refundDetailItemPaymentId', false);
-setVisible('refundDetailItemDecision', false);
-setVisible('refundDetailItemStatus', false);
-setVisible('refundDetailItemDecisionMessage', false);
-setVisible('refundDetailItemReason', false);
-setVisible('refundDetailItemNotes', false);
-setVisible('refundProcessTracker', false);
+            setVisible('refundDetailItemDecision', false);
+            setVisible('refundDetailItemStatus', false);
+            setVisible('refundDetailItemDecisionMessage', false);
+            setVisible('refundDetailItemReason', false);
+            setVisible('refundDetailItemNotes', false);
+            setVisible('refundProcessTracker', false);
 
             const notifyWrap = document.getElementById('refundNotifySellerWrap');
             const createWrap = document.getElementById('refundCreateRefundWrap');
@@ -1280,7 +1263,6 @@ setVisible('refundProcessTracker', false);
                     credentials: 'same-origin'
                 });
             } catch (error) {
-                // Ignore mark-as-read failures in modal flow.
             }
 
             item.classList.remove('unread');
@@ -1291,6 +1273,7 @@ setVisible('refundProcessTracker', false);
             item.addEventListener('click', function(e) {
                 const refundPayload = this.getAttribute('data-refund');
                 const orderPayload = this.getAttribute('data-order');
+
                 if (!refundPayload && !orderPayload) {
                     return;
                 }
@@ -1299,10 +1282,16 @@ setVisible('refundProcessTracker', false);
                 markNotificationRead(this);
 
                 try {
+                    const notificationType = String(this.getAttribute('data-notification-type') || '').toLowerCase();
+
                     if (refundPayload) {
                         openRefundDetailModal(JSON.parse(refundPayload));
-                    } else {
+                    } else if (notificationType.includes('refund')) {
+                        alert('Refund notification detected, but refund details were not attached by the backend.');
+                    } else if (orderPayload) {
                         openOrderDetailModal(JSON.parse(orderPayload));
+                    } else {
+                        window.location.href = this.getAttribute('href') || '<?= base_url('notifications') ?>';
                     }
                 } catch (error) {
                     window.location.href = this.getAttribute('href') || '<?= base_url('notifications') ?>';
@@ -1310,9 +1299,6 @@ setVisible('refundProcessTracker', false);
             });
         });
 
-        /**
-         * Keyboard navigation for notification list
-         */
         const notificationItems = document.querySelectorAll('.notification-item');
         notificationItems.forEach((item, index) => {
             item.addEventListener('keydown', function(e) {
@@ -1333,15 +1319,13 @@ setVisible('refundProcessTracker', false);
             });
         });
 
-        // Set initial focus on first notification if available
         if (notificationItems.length > 0) {
             notificationItems[0].setAttribute('tabindex', '0');
         }
 
-        // Relative time updater (updates "X minutes ago" every minute)
         function updateRelativeTimes() {
             const timeElements = document.querySelectorAll('time');
-            
+
             timeElements.forEach(timeEl => {
                 const dateTime = timeEl.getAttribute('datetime');
                 if (!dateTime) return;
@@ -1369,10 +1353,7 @@ setVisible('refundProcessTracker', false);
             });
         }
 
-        // Update relative times on page load
         updateRelativeTimes();
-
-        // Update relative times every minute
         setInterval(updateRelativeTimes, 60000);
 
         if (refundDetailModalClose) {

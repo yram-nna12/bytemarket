@@ -196,9 +196,20 @@ class Notifications extends BaseController
             $createdAtRaw = (string) ($row['created_at'] ?? date('Y-m-d H:i:s'));
             $createdAt = $this->convertUtcToDisplayTime($createdAtRaw);
             $relatedId = (int) ($row['related_id'] ?? 0);
-            $type = (string) ($row['type'] ?? '');
-            $refundDetails = $relatedId > 0 ? ($refundDetailsByOrder[$relatedId] ?? null) : null;
-            $orderDetails = $relatedId > 0 ? ($orderDetailsByOrder[$relatedId] ?? null) : null;
+            $type = strtolower(trim((string) ($row['type'] ?? '')));
+
+            $isRefundType = in_array($type, ['refund_request', 'refund_result', 'refund_reverse_payment'], true);
+
+            $refundDetails = null;
+            $orderDetails = null;
+
+            if ($relatedId > 0) {
+                if ($isRefundType) {
+                    $refundDetails = $refundDetailsByOrder[$relatedId] ?? null;
+                } else {
+                    $orderDetails = $orderDetailsByOrder[$relatedId] ?? null;
+                }
+            }
 
             return [
                 'id' => (int) ($row['id'] ?? 0),
@@ -306,7 +317,7 @@ class Notifications extends BaseController
             $resultRows = $db->table('refund_requests rr')
                 ->select('rr.id, rr.order_id, rr.product_id, rr.reason, rr.issue_type, rr.issue_source, rr.product_status, rr.replacement_status, rr.product_received_mismatch, rr.proof_of_issue, rr.request_days, rr.refund_decision, rr.status, rr.admin_review_required, rr.decision_rule, rr.decision_message, rr.buyer_notes, rr.created_at, rr.updated_at, rr.seller_reverse_notified_at, rr.seller_refund_processed_at, oi.product_title, oi.seller_id, oi.item_status, o.order_number, o.status as order_status, o.payment_status, p.preview_path')
                 ->join('order_items oi', 'oi.order_item_id = rr.order_item_id', 'left')
-                                ->join('orders o', 'o.order_id = rr.order_id', 'left')
+                ->join('orders o', 'o.order_id = rr.order_id', 'left')
                 ->join('products p', 'p.id = rr.product_id', 'left')
                 ->whereIn('rr.order_id', $orderIds)
                 ->groupStart()
@@ -327,6 +338,7 @@ class Notifications extends BaseController
 
                 $detailsByOrder[$orderId] = [
                     'refund_id' => (int) ($resultRow['id'] ?? 0),
+                    'notification_type' => 'refund',
                     'order_id' => $orderId,
                     'order_number' => (string) ($resultRow['order_number'] ?? ''),
                     'payment_id' => (string) ($resultRow['order_number'] ?? ''),
@@ -546,7 +558,6 @@ class Notifications extends BaseController
                 return $this->response->setJSON(['success' => false, 'message' => 'Seller not found for this order.'])->setStatusCode(422);
             }
 
-            // Insert notification for seller.
             $now     = date('Y-m-d H:i:s');
             $message = 'Please process the reverse payment for the approved refund on "'
                 . ($title !== '' ? $title : 'Product')
@@ -562,7 +573,6 @@ class Notifications extends BaseController
                 'updated_at' => $now,
             ];
 
-            // Filter to only columns that exist in the notifications table.
             $columns = array_column($db->getFieldData('notifications'), 'name');
             $insert  = array_intersect_key($insert, array_flip($columns));
 
@@ -570,7 +580,6 @@ class Notifications extends BaseController
                 $db->table('notifications')->insert($insert);
             }
 
-            // Mark seller as notified to prevent duplicates.
             $db->table('refund_requests')
                 ->where('id', $refundId)
                 ->update(['seller_reverse_notified_at' => $now, 'updated_at' => $now]);

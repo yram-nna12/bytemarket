@@ -597,7 +597,7 @@ class Orders extends BaseController
     /**
      * Evaluate refund and cancellation rules.
      */
-    private function evaluateRefundDecision(array $context): array
+   private function evaluateRefundDecision(array $context): array
 {
     $orderStatus = strtolower(trim((string) ($context['order_status'] ?? '')));
     $issueType = strtolower(trim((string) ($context['issue_type'] ?? '')));
