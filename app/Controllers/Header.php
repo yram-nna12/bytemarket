@@ -60,16 +60,14 @@ class Header extends BaseController
      * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
     public function settings()
-    {
-        // TODO: Implement settings functionality
-        // - Display settings form (privacy, security, preferences)
-        // - Handle settings updates
-        // - Password change functionality
-        // - Two-factor authentication setup
-        
-        return redirect()->to(base_url('/'))
-                         ->with('message', 'Settings functionality coming soon!');
+{
+    if (!session()->get('isLoggedIn')) {
+        return redirect()->to(base_url('auth/login'));
     }
+
+    $subscriptionController = new \App\Controllers\Subscription();
+    return $subscriptionController->index();
+}
 
     /**
      * Display FAQ page

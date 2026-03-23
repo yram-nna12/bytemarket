@@ -721,7 +721,7 @@ if (!is_array($flashErrors)) {
         </div>
 
         <div style="margin-top:14px;">
-            <button type="submit" class="btn btn-blue">Save Payment Method</button>
+            <button type="submit" class="btn btn-blue">Update Payment Method</button>
         </div>
     </form>
 </div>

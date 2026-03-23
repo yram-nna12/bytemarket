@@ -22,11 +22,24 @@ class Subscription extends BaseController
     }
 
     $settingsData = new UserSettingsData();
-    $data = $settingsData->getByUserId($userId);
+    $settings = $settingsData->getByUserId($userId);
 
-    session()->set($data['session']);
+    $data = [
+        'user' => $settings['user'] ?? [],
+        'subscription' => $settings['subscription'] ?? [],
+        'paymentMethods' => $settings['paymentMethods'] ?? [],
+        'cashOutMethods' => $settings['cashOutMethods'] ?? [],
+        'userRole' => $settings['userRole'] ?? 'buyer',
+        'membershipStatus' => $settings['membershipStatus'] ?? 'none',
+        'membershipLabel' => $settings['membershipLabel'] ?? 'None',
+        'membershipCard' => $settings['membershipCard'] ?? [],
+        'emailAddress' => $settings['emailAddress'] ?? '',
+        'fullName' => $settings['fullName'] ?? '',
+    ];
 
-    return view('settings/shared_settings', $data);
+    session()->set($settings['session'] ?? []);
+
+    return view('subscription', $data);
 }
 
     /**

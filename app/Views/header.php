@@ -1553,25 +1553,16 @@
                     <span>My Orders</span>
                 </a>
 
-                <a href="<?= base_url('notifications') ?>" class="modal-option" id="btnNotifications">
-                    <span class="modal-option-icon">
-                        <?php if ($unreadNotificationCount > 0): ?>
-                        <span class="notification-dot menu-notification-dot" aria-hidden="true"></span>
-                        <?php endif; ?>
-                        <svg viewBox="0 0 24 24">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" fill="currentColor"></path>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0" fill="currentColor"></path>
-                        </svg>
-                    </span>
-                    <span>Notifications</span>
-                </a>
+                <?php $isSettingsPage = current_url() === base_url('header/settings'); ?>
 
                 <a href="<?= base_url('settings') ?>" class="modal-option active" id="btnAccountSettings">
     <span class="modal-option-icon">
         <svg viewBox="0 0 24 24">
-            <path d="M12 8.8A3.2 3.2 0 1 0 12 15.2A3.2 3.2 0 1 0 12 8.8Z" fill="currentColor"></path>
-            <path d="M19.4 13.5a1 1 0 0 0 .2-1l-.5-1.4a1 1 0 0 1 .2-.9l1-1.1a1 1 0 0 0-.1-1.4l-1.4-1a1 1 0 0 1-.4-.8l-.1-1.5a1 1 0 0 0-1-.9h-1.5a1 1 0 0 1-.8-.4l-.9-1.2a1 1 0 0 0-1.3-.3l-1.4.6a1 1 0 0 1-.9 0l-1.4-.6a1 1 0 0 0-1.3.3l-.9 1.2a1 1 0 0 1-.8.4H6.7a1 1 0 0 0-1 .9l-.1 1.5a1 1 0 0 1-.4.8l-1.4 1a1 1 0 0 0-.1 1.4l1 1.1a1 1 0 0 1 .2.9l-.5 1.4a1 1 0 0 0 .2 1l1 1.1a1 1 0 0 1 .3.9l-.1 1.5a1 1 0 0 0 1 .9h1.5a1 1 0 0 1 .8.4l.9 1.2a1 1 0 0 0 1.3.3l1.4-.6a1 1 0 0 1 .9 0l1.4.6a1 1 0 0 0 1.3-.3l.9-1.2a1 1 0 0 1 .8-.4h1.5a1 1 0 0 0 1-.9l.1-1.5a1 1 0 0 1 .3-.9l1-1.1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
-        </svg>
+                            <path d="M9 2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
+                            <path d="M19 2h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
+                            <path d="M9 12H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
+                            <path d="M19 12h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2Z" fill="currentColor"></path>
+                        </svg>
     </span>
     <span>Account Settings</span>
 </a>
