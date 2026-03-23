@@ -469,26 +469,27 @@ class Orders extends BaseController
         $persistedStatus = $this->normalizeRefundStatusForTable($db, 'refund_requests', (string) ($decision['status'] ?? 'REJECTED'));
 
         $insertData = [
-            'order_id' => $orderId,
-            'order_item_id' => (int) ($ownedItem['order_item_id'] ?? 0),
-            'product_id' => $productId,
-            'buyer_id' => $userId,
-            'reason' => $reason,
-            'issue_type' => $issueType,
-            'issue_source' => $issueSource,
-            'product_status' => $productStatus,
-            'replacement_status' => $replacementStatus,
-            'product_received_mismatch' => $productReceivedMismatch ? 1 : 0,
-            'proof_of_issue' => $proofOfIssue ? 1 : 0,
-            'request_days' => $requestDays,
-            'refund_decision' => $decision['refund_decision'],
-            'status' => $persistedStatus,
-            'admin_review_required' => $decision['admin_review_required'] ? 1 : 0,
-            'decision_rule' => $decision['decision_rule'],
-            'buyer_notes' => $buyerNotes,
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ];
+    'order_id' => $orderId,
+    'order_item_id' => (int) ($ownedItem['order_item_id'] ?? 0),
+    'product_id' => $productId,
+    'buyer_id' => $userId,
+    'reason' => $reason,
+    'issue_type' => $issueType,
+    'issue_source' => $issueSource,
+    'product_status' => $productStatus,
+    'replacement_status' => $replacementStatus,
+    'product_received_mismatch' => $productReceivedMismatch ? 1 : 0,
+    'proof_of_issue' => $proofOfIssue ? 1 : 0,
+    'request_days' => $requestDays,
+    'refund_decision' => $decision['refund_decision'],
+    'status' => $persistedStatus,
+    'admin_review_required' => $decision['admin_review_required'] ? 1 : 0,
+    'decision_rule' => $decision['decision_rule'],
+    'buyer_notes' => $buyerNotes,
+    'decision_message' => $decision['message'],
+    'created_at' => date('Y-m-d H:i:s'),
+    'updated_at' => date('Y-m-d H:i:s'),
+];
 
         $insertData = $this->filterInsertDataByTableColumns($db, 'refund_requests', $insertData);
 
@@ -597,79 +598,78 @@ class Orders extends BaseController
      * Evaluate refund and cancellation rules.
      */
     private function evaluateRefundDecision(array $context): array
-    {
-        $orderStatus = strtolower(trim((string) ($context['order_status'] ?? '')));
-        $issueType = strtolower(trim((string) ($context['issue_type'] ?? '')));
-        $productStatus = strtolower(trim((string) ($context['product_status'] ?? '')));
-        $replacementStatus = strtolower(trim((string) ($context['replacement_status'] ?? '')));
-        $productReceivedMismatch = (bool) ($context['product_received_mismatch'] ?? false);
-        $requestDays = (int) ($context['request_days'] ?? 9999);
-        $proofOfIssue = (bool) ($context['proof_of_issue'] ?? false);
-        $reason = strtolower(trim((string) ($context['reason'] ?? '')));
-        $issueSource = strtolower(trim((string) ($context['issue_source'] ?? '')));
+{
+    $orderStatus = strtolower(trim((string) ($context['order_status'] ?? '')));
+    $issueType = strtolower(trim((string) ($context['issue_type'] ?? '')));
+    $productStatus = strtolower(trim((string) ($context['product_status'] ?? '')));
+    $replacementStatus = strtolower(trim((string) ($context['replacement_status'] ?? '')));
+    $productReceivedMismatch = (bool) ($context['product_received_mismatch'] ?? false);
+    $requestDays = (int) ($context['request_days'] ?? 9999);
+    $proofOfIssue = (bool) ($context['proof_of_issue'] ?? false);
+    $reason = strtolower(trim((string) ($context['reason'] ?? '')));
+    $issueSource = strtolower(trim((string) ($context['issue_source'] ?? '')));
 
+    // Default: do NOT auto-deny silently.
+    $refundDecision = 'PENDING';
+    $decisionRule = 'MANUAL_REVIEW_DEFAULT';
+    $message = 'Refund request is pending manual review.';
+    $adminReviewRequired = true;
+    $status = 'PENDING_MANUAL_REVIEW';
+
+    // Hard denial only for very clear non-refundable cases.
+    if ($requestDays > 7) {
         $refundDecision = 'DENIED';
-        $decisionRule = 'NO_MATCH';
-        $message = 'Refund request rejected: rule conditions were not met.';
-
-        // Rule 4: hard denials first
-        if ($requestDays > 7) {
-            $refundDecision = 'DENIED';
-            $decisionRule = 'RULE_4_REQUEST_DAYS_GT_7';
-            $message = 'Refund denied: request is beyond 7 days from purchase.';
-        } elseif (!$proofOfIssue) {
-            $refundDecision = 'DENIED';
-            $decisionRule = 'RULE_4_PROOF_REQUIRED';
-            $message = 'Refund denied: proof of issue is required.';
-        } elseif (in_array($reason, ['change_of_mind', 'accidental_purchase', 'lack_of_technical_knowledge', 'did_not_read_description'], true)) {
-            // Rule 5: non-refundable reasons
-            $refundDecision = 'DENIED';
-            $decisionRule = 'RULE_5_NON_REFUNDABLE_REASON';
-            $message = 'Refund denied: non-refundable reason.';
-        } elseif (in_array($issueSource, ['user_device', 'internet_connection', 'user_software'], true)) {
-            // Rule 5: issue source non-refundable
-            $refundDecision = 'DENIED';
-            $decisionRule = 'RULE_5_ISSUE_SOURCE_USER_SIDE';
-            $message = 'Refund denied: issue source is user-side environment.';
-        } elseif ($orderStatus === 'not_delivered' && $issueType === 'technical_error_verified') {
-            // Rule 4: condition 1
-            $refundDecision = 'APPROVED';
-            $decisionRule = 'RULE_4_NOT_DELIVERED_TECHNICAL_ERROR_VERIFIED';
-            $message = 'Refund approved under delivery/technical verification rule.';
-        } elseif (in_array($productStatus, ['corrupted', 'inaccessible'], true) && $replacementStatus === 'unavailable') {
-            // Rule 4: condition 2
-            $refundDecision = 'APPROVED';
-            $decisionRule = 'RULE_4_CORRUPTED_OR_INACCESSIBLE_REPLACEMENT_UNAVAILABLE';
-            $message = 'Refund approved due to inaccessible/corrupted product with unavailable replacement.';
-        } elseif ($productReceivedMismatch) {
-            // Rule 4: condition 3
-            $refundDecision = 'APPROVED';
-            $decisionRule = 'RULE_4_PRODUCT_MISMATCH_DESCRIPTION';
-            $message = 'Refund approved due to product mismatch against description.';
-        }
-
-        // Global override rule
+        $decisionRule = 'RULE_REQUEST_DAYS_GT_7';
+        $message = 'Refund denied: request is beyond 7 days from purchase.';
         $adminReviewRequired = false;
-        if ($refundDecision === 'APPROVED') {
-            // Require manual review for subjective/content-based cases.
-            $adminReviewRequired = in_array($decisionRule, [
-                'RULE_4_CORRUPTED_OR_INACCESSIBLE_REPLACEMENT_UNAVAILABLE',
-                'RULE_4_PRODUCT_MISMATCH_DESCRIPTION',
-            ], true);
-
-            $status = $adminReviewRequired ? 'PENDING_MANUAL_REVIEW' : 'AUTO_APPROVED';
-        } else {
-            $status = 'REJECTED';
-        }
-
-        return [
-            'refund_decision' => $refundDecision,
-            'status' => $status,
-            'admin_review_required' => $adminReviewRequired,
-            'decision_rule' => $decisionRule,
-            'message' => $message,
-        ];
+        $status = 'REJECTED';
+    } elseif (in_array($reason, ['change_of_mind', 'accidental_purchase', 'lack_of_technical_knowledge', 'did_not_read_description'], true)) {
+        $refundDecision = 'DENIED';
+        $decisionRule = 'RULE_NON_REFUNDABLE_REASON';
+        $message = 'Refund denied: non-refundable reason.';
+        $adminReviewRequired = false;
+        $status = 'REJECTED';
+    } elseif (in_array($issueSource, ['user_device', 'internet_connection', 'user_software'], true)) {
+        $refundDecision = 'DENIED';
+        $decisionRule = 'RULE_ISSUE_SOURCE_USER_SIDE';
+        $message = 'Refund denied: issue source is user-side environment.';
+        $adminReviewRequired = false;
+        $status = 'REJECTED';
+    } elseif ($orderStatus === 'not_delivered' && $issueType === 'technical_error_verified') {
+        $refundDecision = 'APPROVED';
+        $decisionRule = 'RULE_NOT_DELIVERED_TECHNICAL_ERROR_VERIFIED';
+        $message = 'Refund approved under delivery/technical verification rule.';
+        $adminReviewRequired = false;
+        $status = 'AUTO_APPROVED';
+    } elseif (in_array($productStatus, ['corrupted', 'inaccessible'], true) && $replacementStatus === 'unavailable') {
+        $refundDecision = 'APPROVED';
+        $decisionRule = 'RULE_CORRUPTED_OR_INACCESSIBLE_REPLACEMENT_UNAVAILABLE';
+        $message = 'Refund approved due to inaccessible/corrupted product with unavailable replacement.';
+        $adminReviewRequired = false;
+        $status = 'AUTO_APPROVED';
+    } elseif ($productReceivedMismatch) {
+        $refundDecision = 'APPROVED';
+        $decisionRule = 'RULE_PRODUCT_MISMATCH_DESCRIPTION';
+        $message = 'Refund approved due to product mismatch against description.';
+        $adminReviewRequired = false;
+        $status = 'AUTO_APPROVED';
+    } elseif (!$proofOfIssue) {
+        // No proof = manual review, not auto deny
+        $refundDecision = 'PENDING';
+        $decisionRule = 'RULE_PROOF_REQUIRED_MANUAL_REVIEW';
+        $message = 'Refund request needs manual review because proof of issue was not provided.';
+        $adminReviewRequired = true;
+        $status = 'PENDING_MANUAL_REVIEW';
     }
+
+    return [
+        'refund_decision' => $refundDecision,
+        'status' => $status,
+        'admin_review_required' => $adminReviewRequired,
+        'decision_rule' => $decisionRule,
+        'message' => $message,
+    ];
+}
 
     /**
      * Creates refund_requests table if missing.
@@ -709,27 +709,28 @@ class Orders extends BaseController
 
         // Align existing tables created from older versions to avoid insert-time DB exceptions.
         $columnDefinitions = [
-            'order_id' => 'INT NOT NULL DEFAULT 0',
-            'order_item_id' => 'INT NOT NULL DEFAULT 0',
-            'product_id' => 'INT NOT NULL DEFAULT 0',
-            'buyer_id' => 'INT NOT NULL DEFAULT 0',
-            'reason' => "VARCHAR(100) NOT NULL DEFAULT 'other'",
-            'issue_type' => "VARCHAR(100) NOT NULL DEFAULT 'none'",
-            'issue_source' => "VARCHAR(100) NOT NULL DEFAULT 'unknown'",
-            'product_status' => "VARCHAR(100) NOT NULL DEFAULT 'normal'",
-            'replacement_status' => "VARCHAR(100) NOT NULL DEFAULT 'not_requested'",
-            'product_received_mismatch' => 'TINYINT(1) NOT NULL DEFAULT 0',
-            'proof_of_issue' => 'TINYINT(1) NOT NULL DEFAULT 0',
-            'request_days' => 'INT NOT NULL DEFAULT 0',
-            'refund_decision' => "VARCHAR(20) NOT NULL DEFAULT 'DENIED'",
-            'status' => "VARCHAR(50) NOT NULL DEFAULT 'REJECTED'",
-            'admin_review_required' => 'TINYINT(1) NOT NULL DEFAULT 0',
-            'decision_rule' => "VARCHAR(120) NOT NULL DEFAULT 'NO_MATCH'",
-            'buyer_notes' => 'TEXT NULL',
-            'result_notified_at' => 'DATETIME NULL',
-            'created_at' => 'DATETIME NULL',
-            'updated_at' => 'DATETIME NULL',
-        ];
+    'order_id' => 'INT NOT NULL DEFAULT 0',
+    'order_item_id' => 'INT NOT NULL DEFAULT 0',
+    'product_id' => 'INT NOT NULL DEFAULT 0',
+    'buyer_id' => 'INT NOT NULL DEFAULT 0',
+    'reason' => "VARCHAR(100) NOT NULL DEFAULT 'other'",
+    'issue_type' => "VARCHAR(100) NOT NULL DEFAULT 'none'",
+    'issue_source' => "VARCHAR(100) NOT NULL DEFAULT 'unknown'",
+    'product_status' => "VARCHAR(100) NOT NULL DEFAULT 'normal'",
+    'replacement_status' => "VARCHAR(100) NOT NULL DEFAULT 'not_requested'",
+    'product_received_mismatch' => 'TINYINT(1) NOT NULL DEFAULT 0',
+    'proof_of_issue' => 'TINYINT(1) NOT NULL DEFAULT 0',
+    'request_days' => 'INT NOT NULL DEFAULT 0',
+    'refund_decision' => "VARCHAR(20) NOT NULL DEFAULT 'DENIED'",
+    'status' => "VARCHAR(50) NOT NULL DEFAULT 'REJECTED'",
+    'admin_review_required' => 'TINYINT(1) NOT NULL DEFAULT 0',
+    'decision_rule' => "VARCHAR(120) NOT NULL DEFAULT 'NO_MATCH'",
+    'decision_message' => 'TEXT NULL',
+    'buyer_notes' => 'TEXT NULL',
+    'result_notified_at' => 'DATETIME NULL',
+    'created_at' => 'DATETIME NULL',
+    'updated_at' => 'DATETIME NULL',
+];
 
         foreach ($columnDefinitions as $column => $definition) {
             if (!$db->fieldExists($column, 'refund_requests')) {

@@ -304,7 +304,7 @@ class Notifications extends BaseController
             }
 
             $resultRows = $db->table('refund_requests rr')
-                ->select('rr.id, rr.order_id, rr.product_id, rr.reason, rr.issue_type, rr.issue_source, rr.product_status, rr.replacement_status, rr.product_received_mismatch, rr.proof_of_issue, rr.request_days, rr.refund_decision, rr.status, rr.admin_review_required, rr.decision_rule, rr.buyer_notes, rr.created_at, rr.updated_at, rr.seller_reverse_notified_at, rr.seller_refund_processed_at, oi.product_title, oi.seller_id, oi.item_status, o.order_number, o.status as order_status, o.payment_status, p.preview_path')
+                ->select('rr.id, rr.order_id, rr.product_id, rr.reason, rr.issue_type, rr.issue_source, rr.product_status, rr.replacement_status, rr.product_received_mismatch, rr.proof_of_issue, rr.request_days, rr.refund_decision, rr.status, rr.admin_review_required, rr.decision_rule, rr.decision_message, rr.buyer_notes, rr.created_at, rr.updated_at, rr.seller_reverse_notified_at, rr.seller_refund_processed_at, oi.product_title, oi.seller_id, oi.item_status, o.order_number, o.status as order_status, o.payment_status, p.preview_path')
                 ->join('order_items oi', 'oi.order_item_id = rr.order_item_id', 'left')
                                 ->join('orders o', 'o.order_id = rr.order_id', 'left')
                 ->join('products p', 'p.id = rr.product_id', 'left')
@@ -343,6 +343,7 @@ class Notifications extends BaseController
                     'refund_decision' => (string) ($resultRow['refund_decision'] ?? 'DENIED'),
                     'status' => (string) ($resultRow['status'] ?? 'REJECTED'),
                     'admin_review_required' => (bool) ((int) ($resultRow['admin_review_required'] ?? 0)),
+                    'decision_message' => (string) ($resultRow['decision_message'] ?? ''),
                     'decision_rule' => (string) ($resultRow['decision_rule'] ?? 'NO_MATCH'),
                     'buyer_notes' => (string) ($resultRow['buyer_notes'] ?? ''),
                     'seller_id' => (int) ($resultRow['seller_id'] ?? 0),

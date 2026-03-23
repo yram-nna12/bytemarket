@@ -841,6 +841,15 @@
                     <div class="refund-detail-label">Decision</div>
                     <div class="refund-detail-value" id="refundDetailDecision">-</div>
                 </div>
+                <div class="refund-detail-item" id="refundDetailItemStatus">
+    <div class="refund-detail-label">Status</div>
+    <div class="refund-detail-value" id="refundDetailStatus">-</div>
+</div>
+
+<div class="refund-detail-item wide" id="refundDetailItemDecisionMessage">
+    <div class="refund-detail-label">System Message</div>
+    <div class="refund-detail-value" id="refundDetailDecisionMessage">-</div>
+</div>
                 <div class="refund-detail-item" id="refundDetailItemReason">
                     <div class="refund-detail-label">Reason</div>
                     <div class="refund-detail-value" id="refundDetailReason">-</div>
@@ -1016,12 +1025,13 @@
                 createdAtLabel.textContent = 'Requested At';
             }
 
-            applyText('refundDetailModalTitle', 'Refund Notification');
             setVisible('refundDetailItemPaymentId', true);
-            setVisible('refundDetailItemDecision', true);
-            setVisible('refundDetailItemReason', true);
-            setVisible('refundDetailItemNotes', true);
-            setVisible('refundProcessTracker', true, 'block');
+setVisible('refundDetailItemDecision', true);
+setVisible('refundDetailItemStatus', true);
+setVisible('refundDetailItemDecisionMessage', true);
+setVisible('refundDetailItemReason', true);
+setVisible('refundDetailItemNotes', true);
+setVisible('refundProcessTracker', true, 'block');
 
             const thumb = document.getElementById('refundDetailThumb');
             const thumbFallback = document.getElementById('refundDetailThumbFallback');
@@ -1052,6 +1062,8 @@
             applyText('refundDetailOrderId', String(details.order_id || '-'));
             applyText('refundDetailPaymentId', String(details.payment_id || details.order_number || details.order_id || '-'));
             applyText('refundDetailDecision', formatReadableLabel(details.refund_decision || '-'));
+            applyText('refundDetailStatus', formatReadableLabel(details.status || '-'));
+applyText('refundDetailDecisionMessage', String(details.decision_message || '').trim() || 'No extra system message.');
             applyText('refundDetailReason', formatReadableLabel(details.reason || '-'));
             applyText('refundDetailCreatedAt', formatDateTime(details.created_at || ''));
             applyText('refundDetailNotes', String(details.buyer_notes || '').trim() || 'No additional notes.');
@@ -1162,10 +1174,12 @@
             setVisible('refundDetailItemCreatedAt', true);
 
             setVisible('refundDetailItemPaymentId', false);
-            setVisible('refundDetailItemDecision', false);
-            setVisible('refundDetailItemReason', false);
-            setVisible('refundDetailItemNotes', false);
-            setVisible('refundProcessTracker', false);
+setVisible('refundDetailItemDecision', false);
+setVisible('refundDetailItemStatus', false);
+setVisible('refundDetailItemDecisionMessage', false);
+setVisible('refundDetailItemReason', false);
+setVisible('refundDetailItemNotes', false);
+setVisible('refundProcessTracker', false);
 
             const notifyWrap = document.getElementById('refundNotifySellerWrap');
             const createWrap = document.getElementById('refundCreateRefundWrap');
