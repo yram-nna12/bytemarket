@@ -571,23 +571,173 @@ session()->set('digital_product_payment_simulation', array_merge($pendingSession
             ],
         ]);
     }
-
     public function authorizeDigitalProductTestPayment()
-    {
-        $simulation = session()->get('digital_product_payment_simulation');
+{
+    $simulation = session()->get('digital_product_payment_simulation');
+    $pendingPayment = session()->get('pending_product_payment');
 
-        if (!$simulation) {
-            return redirect()->to('cart')->with('error', 'No simulated digital product checkout session found. Please try again.');
-        }
-
-        return view('payment_digital_product_authorize', [
-    'reference' => (string) ($simulation['reference'] ?? ''),
-    'amount' => number_format((float) ($simulation['total_amount'] ?? $simulation['amount'] ?? 0), 2),
-    'currency' => (string) ($simulation['currency'] ?? 'PHP'),
-    'cancelUrl' => base_url('cart'),
-    'checkoutReference' => (string) ($simulation['paymongo_checkout_reference'] ?? self::DIGITAL_PRODUCT_CHECKOUT_REFERENCE_URL),
-]);
+    if (!$simulation || !$pendingPayment) {
+        return redirect()->to('cart')->with('error', 'No simulated digital product checkout session found. Please try again.');
     }
+
+    $userId = (int) (session()->get('userId') ?? 0);
+    $pendingUserId = (int) ($pendingPayment['user_id'] ?? 0);
+
+    if ($userId <= 0 || $pendingUserId !== $userId) {
+        return redirect()->to('cart')->with('error', 'Invalid payment session context.');
+    }
+
+    $orderId = (int) ($pendingPayment['order_id'] ?? 0);
+    $db = \Config\Database::connect();
+
+    $items = [];
+
+    if ($orderId > 0 && $db->tableExists('order_items')) {
+        $rows = $db->table('order_items oi')
+            ->select('
+                oi.order_item_id,
+                oi.product_id,
+                oi.product_title,
+                oi.quantity,
+                oi.unit_price,
+                oi.subtotal,
+                p.preview_path,
+                p.redirect_url
+            ')
+            ->join('products p', 'p.id = oi.product_id', 'left')
+            ->where('oi.order_id', $orderId)
+            ->orderBy('oi.order_item_id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($rows as $row) {
+            $rawPreview = trim((string) ($row['preview_path'] ?? ''));
+            $previewUrl = '';
+
+            if ($rawPreview !== '') {
+                $decodedPreview = json_decode($rawPreview, true);
+                if (is_array($decodedPreview) && !empty($decodedPreview)) {
+                    $last = end($decodedPreview);
+                    $rawPreview = is_string($last) ? $last : '';
+                }
+
+                $rawPreview = str_replace('\\/', '/', $rawPreview);
+                if ($rawPreview !== '') {
+                    $previewUrl = preg_match('/^https?:\/\//i', $rawPreview)
+                        ? $rawPreview
+                        : base_url(ltrim($rawPreview, '/'));
+                }
+            }
+
+            $items[] = [
+                'order_item_id' => (int) ($row['order_item_id'] ?? 0),
+                'product_id'    => (int) ($row['product_id'] ?? 0),
+                'title'         => trim((string) ($row['product_title'] ?? 'Product')),
+                'quantity'      => max(1, (int) ($row['quantity'] ?? 1)),
+                'unit_price'    => (float) ($row['unit_price'] ?? 0),
+                'subtotal'      => (float) ($row['subtotal'] ?? 0),
+                'preview_url'   => $previewUrl,
+                'redirect_url'  => trim((string) ($row['redirect_url'] ?? '')),
+            ];
+        }
+    }
+
+    // Fallback to simulation line items if DB rows are unavailable.
+    if (empty($items)) {
+        $lineItems = is_array($simulation['line_items'] ?? null) ? $simulation['line_items'] : [];
+
+        foreach ($lineItems as $index => $item) {
+            $amountCents = (int) ($item['amount'] ?? 0);
+            $quantity = max(1, (int) ($item['quantity'] ?? 1));
+
+            $items[] = [
+                'order_item_id' => $index + 1,
+                'product_id'    => 0,
+                'title'         => trim((string) ($item['name'] ?? 'Product')),
+                'quantity'      => $quantity,
+                'unit_price'    => $amountCents > 0 ? ($amountCents / 100) : 0,
+                'subtotal'      => $amountCents > 0 ? (($amountCents / 100) * $quantity) : 0,
+                'preview_url'   => trim((string) ($item['image_url'] ?? '')),
+                'redirect_url'  => '',
+            ];
+        }
+    }
+
+    $amountValue = (float) ($pendingPayment['total_amount'] ?? $pendingPayment['amount'] ?? 0);
+
+    $paymentMethods = [
+        [
+            'code' => 'gcash',
+            'label' => 'GCash',
+            'group' => 'Save Payment',
+            'description' => 'xxxx-xxx-x416',
+        ],
+        [
+            'code' => 'maya',
+            'label' => 'Maya',
+            'group' => 'Save Payment',
+            'description' => '',
+        ],
+        [
+            'code' => 'paypal',
+            'label' => 'PayPal',
+            'group' => 'Other Payment',
+            'description' => '',
+        ],
+        [
+            'code' => 'card',
+            'label' => 'Credit / Debit Card',
+            'group' => 'Other Payment',
+            'description' => '',
+        ],
+    ];
+
+    return view('payment/shared_checkout', [
+    'checkoutType'         => 'buy_now',
+
+    'pageTitle'            => 'Payment',
+    'pageTitleAccent'      => 'Methods',
+    'pageSubtitle'         => '',
+    'pageHelper'           => 'All payments are secure and encrypted',
+
+    'detailsTitle'         => 'Payment Details',
+    'detailsSubtitle'      => 'Buy Now',
+    'detailsHelper'        => 'Complete your digital product purchase securely.',
+
+    'confirmButtonLabel'   => 'Confirm',
+    'productsLabel'        => 'Purchased Item/s',
+    'paymentMethodLabel'   => 'Payment Method',
+    'changeMethodLabel'    => 'Change',
+    'totalLabel'           => 'Total',
+    'payLaterLabel'        => 'CANCEL',
+    'payNowLabel'          => 'PAY NOW',
+
+    'successTitle'         => 'Your payment is SUCCESSFUL',
+    'successMessage'       => 'Your Buy Now order has been paid successfully. You may now access your purchased item.',
+    'successButtonLabel'   => 'GO TO MY ORDERS',
+    'successRedirectUrl'   => base_url('my-orders'),
+
+    'processingTitle'      => 'Your payment is processing',
+    'processingMessage'    => 'Thank you for your patience.',
+    'cardProcessingTitle'  => 'Your card payment is processing',
+    'cardProcessingMessage'=> 'Please wait while we securely authorize your card.',
+
+    'orderId'              => $orderId,
+    'orderNumber'          => (string) ($pendingPayment['order_number'] ?? $simulation['reference'] ?? ''),
+    'amountValue'          => $amountValue,
+    'amount'               => number_format($amountValue, 2),
+    'currency'             => (string) ($pendingPayment['currency'] ?? $simulation['currency'] ?? 'PHP'),
+    'items'                => $items,
+    'paymentMethods'       => $paymentMethods,
+    'defaultMethod'        => 'gcash',
+    'cancelUrl'            => base_url('cart'),
+    'markPaidUrl'          => base_url('cart/payment-mark-paid'),
+    'ordersUrl'            => base_url('orders'),
+    'myOrdersUrl'          => base_url('my-orders'),
+    'csrfTokenName'        => csrf_token(),
+    'csrfHash'             => csrf_hash(),
+]);
+}
 
     public function digitalProductStatus()
     {

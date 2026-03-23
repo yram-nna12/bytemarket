@@ -514,30 +514,170 @@ class Cart extends BaseController
     }
 
     public function payment_authorize_test()
-    {
-        $userId = $this->currentUserId();
-        if ($userId <= 0) {
-            return redirect()->to('auth/login')->with('error', 'Please login first.');
-        }
-
-        $pendingPayment = session()->get('pending_product_payment');
-        if (!is_array($pendingPayment)) {
-            return redirect()->to('orders')->with('warning', 'No pending product payment session found.');
-        }
-
-        $pendingUserId = (int) ($pendingPayment['user_id'] ?? 0);
-        if ($pendingUserId !== $userId) {
-            return redirect()->to('orders')->with('error', 'Invalid payment session context.');
-        }
-
-        return view('payment_product_authorize', [
-            'orderNumber' => (string) ($pendingPayment['order_number'] ?? ''),
-            'amount' => number_format((float) ($pendingPayment['amount'] ?? 0), 2),
-            'currency' => (string) ($pendingPayment['currency'] ?? 'PHP'),
-            'cancelUrl' => base_url('cart/payment-cancel'),
-            'markPaidUrl' => base_url('cart/payment-mark-paid'),
-        ]);
+{
+    $userId = $this->currentUserId();
+    if ($userId <= 0) {
+        return redirect()->to('auth/login')->with('error', 'Please login first.');
     }
+
+    $pendingPayment = session()->get('pending_product_payment');
+    if (!is_array($pendingPayment)) {
+        return redirect()->to('orders')->with('warning', 'No pending product payment session found.');
+    }
+
+    $pendingUserId = (int) ($pendingPayment['user_id'] ?? 0);
+    if ($pendingUserId !== $userId) {
+        return redirect()->to('orders')->with('error', 'Invalid payment session context.');
+    }
+
+    $orderId = (int) ($pendingPayment['order_id'] ?? 0);
+    $db = \Config\Database::connect();
+
+    $items = [];
+    if ($orderId > 0) {
+        $rows = $db->table('order_items oi')
+            ->select('
+                oi.order_item_id,
+                oi.product_id,
+                oi.product_title,
+                oi.quantity,
+                oi.unit_price,
+                oi.subtotal,
+                p.preview_path,
+                p.redirect_url
+            ')
+            ->join('products p', 'p.id = oi.product_id', 'left')
+            ->where('oi.order_id', $orderId)
+            ->orderBy('oi.order_item_id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($rows as $row) {
+            $rawPreview = trim((string) ($row['preview_path'] ?? ''));
+            $previewUrl = '';
+
+            if ($rawPreview !== '') {
+                $decodedPreview = json_decode($rawPreview, true);
+                if (is_array($decodedPreview) && !empty($decodedPreview)) {
+                    $last = end($decodedPreview);
+                    $rawPreview = is_string($last) ? $last : '';
+                }
+
+                $rawPreview = str_replace('\\/', '/', $rawPreview);
+                if ($rawPreview !== '') {
+                    $previewUrl = preg_match('/^https?:\/\//i', $rawPreview)
+                        ? $rawPreview
+                        : base_url(ltrim($rawPreview, '/'));
+                }
+            }
+
+            $items[] = [
+                'order_item_id' => (int) ($row['order_item_id'] ?? 0),
+                'product_id'    => (int) ($row['product_id'] ?? 0),
+                'title'         => trim((string) ($row['product_title'] ?? 'Product')),
+                'quantity'      => max(1, (int) ($row['quantity'] ?? 1)),
+                'unit_price'    => (float) ($row['unit_price'] ?? 0),
+                'subtotal'      => (float) ($row['subtotal'] ?? 0),
+                'preview_url'   => $previewUrl,
+                'redirect_url'  => trim((string) ($row['redirect_url'] ?? '')),
+            ];
+        }
+    }
+
+    $amount = (float) ($pendingPayment['amount'] ?? 0);
+    $paymentMethods = [
+    [
+        'code' => 'gcash',
+        'label' => 'GCash',
+        'group' => 'Saved Payment',
+        'description' => 'xxxx-xxx-x416',
+        'brand_color' => '#0057d9',
+        'badge' => 'G',
+        'processing_title' => 'Redirecting to GCash',
+        'processing_message' => 'Please wait while we connect to your GCash payment flow.',
+        'success_hint' => 'Paid via GCash',
+    ],
+    [
+        'code' => 'maya',
+        'label' => 'Maya',
+        'group' => 'Saved Payment',
+        'description' => '',
+        'brand_color' => '#16a34a',
+        'badge' => 'M',
+        'processing_title' => 'Redirecting to Maya',
+        'processing_message' => 'Please wait while we connect to your Maya wallet.',
+        'success_hint' => 'Paid via Maya',
+    ],
+    [
+        'code' => 'paypal',
+        'label' => 'PayPal',
+        'group' => 'Other Payment',
+        'description' => '',
+        'brand_color' => '#003087',
+        'badge' => 'P',
+        'processing_title' => 'Redirecting to PayPal',
+        'processing_message' => 'Please wait while we connect to PayPal.',
+        'success_hint' => 'Paid via PayPal',
+    ],
+    [
+        'code' => 'card',
+        'label' => 'Credit / Debit Card',
+        'group' => 'Other Payment',
+        'description' => '',
+        'brand_color' => '#444444',
+        'badge' => '💳',
+        'processing_title' => 'Authorizing card payment',
+        'processing_message' => 'Please wait while we securely authorize your card.',
+        'success_hint' => 'Paid via Card',
+    ],
+];
+
+    return view('payment/shared_checkout', [
+    'checkoutType'         => 'cart',
+
+    'pageTitle'            => 'Payment',
+    'pageTitleAccent'      => 'Methods',
+    'pageSubtitle'         => '',
+    'pageHelper'           => 'All payments are secure and encrypted',
+
+    'detailsTitle'         => 'Payment Details',
+    'detailsSubtitle'      => 'Cart Checkout',
+    'detailsHelper'        => 'Review your order before completing payment.',
+
+    'confirmButtonLabel'   => 'Confirm',
+    'productsLabel'        => 'Cart Item/s',
+    'paymentMethodLabel'   => 'Payment Method',
+    'changeMethodLabel'    => 'Change',
+    'totalLabel'           => 'Total',
+    'payLaterLabel'        => 'PAY LATER',
+    'payNowLabel'          => 'PAY NOW',
+
+    'successTitle'         => 'Your payment is SUCCESSFUL',
+    'successMessage'       => 'Your cart order has been paid successfully. Receipt will be sent both to email and chat threads.',
+    'successButtonLabel'   => 'GO TO MY ORDERS',
+    'successRedirectUrl'   => base_url('my-orders'),
+
+    'processingTitle'      => 'Your payment is processing',
+    'processingMessage'    => 'Thank you for your patience.',
+    'cardProcessingTitle'  => 'Your card payment is processing',
+    'cardProcessingMessage'=> 'Please wait while we securely authorize your card.',
+
+    'orderId'              => $orderId,
+    'orderNumber'          => (string) ($pendingPayment['order_number'] ?? ''),
+    'amountValue'          => $amount,
+    'amount'               => number_format($amount, 2),
+    'currency'             => (string) ($pendingPayment['currency'] ?? 'PHP'),
+    'items'                => $items,
+    'paymentMethods'       => $paymentMethods,
+    'defaultMethod'        => 'gcash',
+    'cancelUrl'            => base_url('cart/payment-cancel'),
+    'markPaidUrl'          => base_url('cart/payment-mark-paid'),
+    'ordersUrl'            => base_url('orders'),
+    'myOrdersUrl'          => base_url('my-orders'),
+    'csrfTokenName'        => csrf_token(),
+    'csrfHash'             => csrf_hash(),
+]);
+}
 
     public function mark_product_payment_paid()
     {
