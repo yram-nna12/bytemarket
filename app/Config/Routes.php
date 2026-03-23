@@ -190,3 +190,10 @@ $routes->post('notifications/notify_seller/(:num)', 'Notifications::notify_selle
 // Seller refund process routes
 $routes->get('orders/refund/process/(:num)', 'Orders::showRefundProcess/$1', ['filter' => 'auth:seller']);
 $routes->post('orders/refund/process/(:num)', 'Orders::submitRefundProcess/$1', ['filter' => 'auth:seller']);
+
+// Setting routes
+$routes->get('settings', 'Settings::index');
+$routes->get('settings', 'Settings::index', ['filter' => 'auth']);
+$routes->get('header/settings', 'Settings::index', ['filter' => 'auth']);
+$routes->post('subscription/update_payment_method', 'Subscription::update_payment_method', ['filter' => 'auth']);
+$routes->get('subscription', 'Subscription::index', ['filter' => 'auth']);

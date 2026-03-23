@@ -148,19 +148,19 @@ class AuthModel extends BaseModel
                 ->first();
 
             if (!$user) {
-                // Audit failed login attempt
-                $this->auditLog(
-                    null,
-                    'login',
-                    'user',
-                    null,
-                    'Failed login attempt - user not found: ' . $email,
-                    null,
-                    null,
-                    'failed'
-                );
-                return null;
-            }
+    // Audit failed login attempt
+    $this->auditLog(
+        0,
+        'login',
+        'user',
+        null,
+        'Failed login attempt - user not found: ' . $email,
+        null,
+        null,
+        'failed'
+    );
+    return null;
+}
 
             // Verify password
             if (!$this->verifyPassword($password, $user['password'])) {

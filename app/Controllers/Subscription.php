@@ -1,7 +1,9 @@
 <?php
 
 namespace App\Controllers;
-
+use App\Libraries\UserSettingsData;
+use App\Models\AuthModel;
+use App\Models\SubscriptionModel;
 class Subscription extends BaseController
 {
     /**
@@ -9,120 +11,248 @@ class Subscription extends BaseController
      * Backend-ready: Database integration can be added later
      */
     public function index()
-    {
-        $authModel = new \App\Models\AuthModel();
-        $userId = (int) (session()->get('userId') ?? 0);
-        $user = $userId > 0 ? $authModel->getUserById($userId) : null;
-
-        $accountType = $user['account_type'] ?? (session()->get('account_type') ?? (session()->get('role') ?? 'buyer'));
-        $subscriptionStatus = $user['subscription_status'] ?? (session()->get('subscription_status') ?? (($accountType === 'seller') ? 'active' : 'inactive'));
-        $membershipLabel = $user['membership_label'] ?? (session()->get('membership_label') ?? (($subscriptionStatus === 'active') ? 'Active' : 'Inactive'));
-        $subscriptionEndDate = $user['subscription_end_date'] ?? (session()->get('subscription_end_date') ?? null);
-
-        session()->set([
-            'account_type' => $accountType,
-            'subscription_status' => $subscriptionStatus,
-            'membership_label' => $membershipLabel,
-            'subscription_end_date' => $subscriptionEndDate,
-            'can_access_seller_dashboard' => $accountType === 'seller' && $subscriptionStatus === 'active',
-        ]);
-
-        $data = [
-            'currentEmail' => $user['email'] ?? (session()->get('email') ?? 'user@example.com'),
-            'accountType' => $accountType,
-            'subscriptionStatus' => $subscriptionStatus,
-            'subscriptionEndDate' => $subscriptionEndDate,
-            'membershipLabel' => $membershipLabel,
-            'paymentMethod' => session()->get('payment_method') ?? 'gcash',
-            'cashoutMethod' => session()->get('cashout_method') ?? 'gcash',
-        ];
-
-        return view('subscription', $data);
+{
+    if (!session()->get('isLoggedIn')) {
+        return redirect()->to('/auth/login');
     }
+
+    $userId = (int) (session()->get('userId') ?? 0);
+    if ($userId <= 0) {
+        return redirect()->to('/auth/login');
+    }
+
+    $settingsData = new UserSettingsData();
+    $data = $settingsData->getByUserId($userId);
+
+    session()->set($data['session']);
+
+    return view('settings/shared_settings', $data);
+}
 
     /**
      * Update user email address
      * Backend-ready: Database integration can be added later
      */
-    public function update_email()
-    {
-        // Validate form input
-        if (!$this->validate([
-            'new_email' => 'required|valid_email',
-        ])) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
-
-        $newEmail = $this->request->getPost('new_email');
-        
-        // Store in session (replace with database call when backend is ready)
-        session()->set('email', $newEmail);
-        
-        return redirect()->to('subscription')->with('success', 'Email address updated successfully.');
-    }
-
     /**
-     * Update user password
-     * Backend-ready: Database integration can be added later
-     */
-    public function update_password()
-    {
-        // Validate form inputs
-        if (!$this->validate([
-            'current_password' => 'required',
-            'new_password' => 'required|min_length[8]',
-            'confirm_password' => 'required|matches[new_password]',
-        ])) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
-
-        // For now, just accept the password (replace with database verification when backend is ready)
-        session()->set('password_updated', true);
-        
-        return redirect()->to('subscription')->with('success', 'Password updated successfully.');
+ * Update user email address
+ * Saves to database, then refreshes session from database.
+ */
+public function update_email()
+{
+    if (!session()->get('isLoggedIn')) {
+        return redirect()->to('/auth/login')->with('error', 'Please log in first.');
     }
 
-    /**
-     * Update payment method preference
-     * Backend-ready: Database integration can be added later
-     */
-    public function update_payment_method()
-    {
-        // Validate payment method selection
-        if (!$this->validate([
-            'payment_method' => 'required|in_list[gcash,maya]',
-        ])) {
-            return redirect()->back()->with('errors', $this->validator->getErrors());
-        }
-
-        $paymentMethod = $this->request->getPost('payment_method');
-        
-        // Store in session (replace with database call when backend is ready)
-        session()->set('payment_method', $paymentMethod);
-        
-        return redirect()->to('subscription')->with('success', 'Payment method updated successfully.');
+    $userId = (int) (session()->get('userId') ?? 0);
+    if ($userId <= 0) {
+        return redirect()->to('/auth/login')->with('error', 'Invalid user session.');
     }
 
-    /**
-     * Update cashout method preference
-     * Backend-ready: Database integration can be added later
-     */
-    public function update_cashout_method()
-    {
-        // Validate cashout method selection
-        if (!$this->validate([
-            'cashout_method' => 'required|in_list[gcash,maya]',
-        ])) {
-            return redirect()->back()->with('errors', $this->validator->getErrors());
+    if (!$this->validate([
+        'new_email' => 'required|valid_email|max_length[150]',
+    ])) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+    }
+
+    $newEmail = strtolower(trim((string) $this->request->getPost('new_email')));
+
+    try {
+        $authModel = new AuthModel();
+
+        $existing = $authModel->where('email', $newEmail)->where('id !=', $userId)->first();
+        if (!empty($existing)) {
+            return redirect()->back()->withInput()->with('error', 'That email address is already in use.');
         }
 
-        $cashoutMethod = $this->request->getPost('cashout_method');
-        
-        // Store in session (replace with database call when backend is ready)
-        session()->set('cashout_method', $cashoutMethod);
-        
-        return redirect()->to('subscription')->with('success', 'Cashout method updated successfully.');
+        $updated = $authModel->update($userId, ['email' => $newEmail]);
+        if (!$updated) {
+            return redirect()->back()->withInput()->with('error', 'Failed to update email address.');
+        }
+
+        $this->refreshSubscriptionSession($userId);
+
+        return redirect()->to('/settings')->with('success', 'Email address updated successfully.');
+    } catch (\Throwable $e) {
+        log_message('error', 'Subscription update_email error: ' . $e->getMessage());
+        return redirect()->back()->withInput()->with('error', 'An error occurred while updating your email.');
     }
+}
+
+/**
+ * Update user password
+ * Saves to database, then refreshes session from database.
+ */
+public function update_password()
+{
+    if (!session()->get('isLoggedIn')) {
+        return redirect()->to('/auth/login')->with('error', 'Please log in first.');
+    }
+
+    $userId = (int) (session()->get('userId') ?? 0);
+    if ($userId <= 0) {
+        return redirect()->to('/auth/login')->with('error', 'Invalid user session.');
+    }
+
+    if (!$this->validate([
+        'current_password' => 'required',
+        'new_password' => 'required|min_length[8]|max_length[255]',
+        'confirm_password' => 'required|matches[new_password]',
+    ])) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+    }
+
+    $currentPassword = (string) $this->request->getPost('current_password');
+    $newPassword = (string) $this->request->getPost('new_password');
+
+    try {
+        $authModel = new AuthModel();
+
+        $changed = $authModel->changePassword($userId, $currentPassword, $newPassword);
+        if (!$changed) {
+            return redirect()->back()->withInput()->with('error', 'Failed to update password. Please check your current password.');
+        }
+
+        $this->refreshSubscriptionSession($userId);
+
+        return redirect()->to('/settings')->with('success', 'Password updated successfully.');
+    } catch (\Throwable $e) {
+        log_message('error', 'Subscription update_password error: ' . $e->getMessage());
+        return redirect()->back()->withInput()->with('error', 'An error occurred while updating your password.');
+    }
+}
+
+/**
+ * Update payment method preference
+ * Saves to database, then refreshes session from database.
+ */
+public function update_payment_method()
+{
+    if (!session()->get('isLoggedIn')) {
+        return redirect()->to('/auth/login')->with('error', 'Please log in first.');
+    }
+
+    $userId = (int) (session()->get('userId') ?? 0);
+    if ($userId <= 0) {
+        return redirect()->to('/auth/login')->with('error', 'Invalid user session.');
+    }
+
+    if (!$this->validate([
+        'payment_method' => 'required|in_list[gcash,maya]',
+    ])) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+    }
+
+    $paymentMethod = strtolower(trim((string) $this->request->getPost('payment_method')));
+
+    try {
+        $subscriptionModel = new SubscriptionModel();
+
+        $subscription = $subscriptionModel->where('user_id', $userId)->first();
+
+        if ($subscription) {
+            $updated = $subscriptionModel->update($subscription['id'], [
+                'payment_method' => $paymentMethod,
+            ]);
+        } else {
+            $insertId = $subscriptionModel->insert([
+                'user_id' => $userId,
+                'status' => 'inactive',
+                'payment_method' => $paymentMethod,
+                'cashout_method' => 'gcash',
+                'subscription_date' => date('Y-m-d H:i:s'),
+                'end_date' => null,
+            ]);
+
+            $updated = (bool) $insertId;
+        }
+
+        if (!$updated) {
+            return redirect()->back()->withInput()->with('error', 'Failed to update payment method.');
+        }
+
+        $this->refreshSubscriptionSession($userId);
+
+        return redirect()->to('/settings')->with('success', 'Payment method updated successfully.');
+    } catch (\Throwable $e) {
+        log_message('error', 'Subscription update_payment_method error: ' . $e->getMessage());
+        return redirect()->back()->withInput()->with('error', 'An error occurred while updating your payment method.');
+    }
+}
+
+/**
+ * Update cashout method preference
+ * Saves to database, then refreshes session from database.
+ */
+public function update_cashout_method()
+{
+    if (!session()->get('isLoggedIn')) {
+        return redirect()->to('/auth/login')->with('error', 'Please log in first.');
+    }
+
+    $userId = (int) (session()->get('userId') ?? 0);
+    if ($userId <= 0) {
+        return redirect()->to('/auth/login')->with('error', 'Invalid user session.');
+    }
+
+    $role = strtolower(trim((string) (session()->get('account_type') ?? session()->get('role') ?? 'buyer')));
+    if ($role !== 'seller') {
+        return redirect()->back()->with('error', 'Only seller accounts can update cash out methods.');
+    }
+
+    if (!$this->validate([
+        'cashout_method' => 'required|in_list[gcash,maya]',
+    ])) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+    }
+
+    $cashoutMethod = strtolower(trim((string) $this->request->getPost('cashout_method')));
+
+    try {
+        $subscriptionModel = new SubscriptionModel();
+
+        $subscription = $subscriptionModel->where('user_id', $userId)->first();
+
+        if ($subscription) {
+            $updated = $subscriptionModel->update($subscription['id'], [
+                'cashout_method' => $cashoutMethod,
+            ]);
+        } else {
+            $insertId = $subscriptionModel->insert([
+                'user_id' => $userId,
+                'status' => 'inactive',
+                'payment_method' => 'gcash',
+                'cashout_method' => $cashoutMethod,
+                'subscription_date' => date('Y-m-d H:i:s'),
+                'end_date' => null,
+            ]);
+
+            $updated = (bool) $insertId;
+        }
+
+        if (!$updated) {
+            return redirect()->back()->withInput()->with('error', 'Failed to update cash out method.');
+        }
+
+        $this->refreshSubscriptionSession($userId);
+
+        return redirect()->to('/settings')->with('success', 'Cash out method updated successfully.');
+    } catch (\Throwable $e) {
+        log_message('error', 'Subscription update_cashout_method error: ' . $e->getMessage());
+        return redirect()->back()->withInput()->with('error', 'An error occurred while updating your cash out method.');
+    }
+}
+/**
+ * Reload latest user/subscription data from database into session.
+ */
+private function refreshSubscriptionSession(int $userId): void
+{
+    $settingsData = new UserSettingsData();
+    $data = $settingsData->getByUserId($userId);
+
+    if (!empty($data['session']) && is_array($data['session'])) {
+        session()->set($data['session']);
+    }
+}
 
     /**
      * Activate seller subscription
@@ -166,7 +296,7 @@ class Subscription extends BaseController
                     : redirect()->to('auth/login')->with('error', 'Please log in first.');
             }
 
-            $authModel = new \App\Models\AuthModel();
+            $authModel = new AuthModel();
             $deactivated = $authModel->deactivateSellerMembership($userId);
 
             if (!$deactivated) {
@@ -290,7 +420,7 @@ class Subscription extends BaseController
     private function finalizeSellerUpgrade(int $userId): bool
     {
         try {
-            $authModel = new \App\Models\AuthModel();
+            $authModel = new AuthModel();
             $upgraded = $authModel->activateSellerMembership($userId);
 
             if (!$upgraded) {

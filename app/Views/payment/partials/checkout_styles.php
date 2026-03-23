@@ -1,4 +1,6 @@
 <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
     :root {
         --blue: #2f80ed;
         --green: #28a745;
@@ -12,11 +14,14 @@
         --radius: 18px;
     }
 
-    * { box-sizing: border-box; }
+    * {
+        box-sizing: border-box;
+        font-family: 'Poppins', sans-serif;
+    }
 
     body {
         margin: 0;
-        font-family: Arial, Helvetica, sans-serif;
+        font-family: 'Poppins', sans-serif;
         background: var(--bg);
         color: var(--text);
     }
@@ -264,6 +269,7 @@
         cursor: pointer;
         font-weight: 700;
         transition: .18s ease;
+        font-family: 'Poppins', sans-serif;
     }
 
     .btn:hover { transform: translateY(-1px); }
@@ -520,6 +526,7 @@
         border-radius: 8px;
         padding: 0 12px;
         font-size: 14px;
+        font-family: 'Poppins', sans-serif;
     }
 
     .row-2 {
