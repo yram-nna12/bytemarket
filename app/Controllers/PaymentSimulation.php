@@ -194,24 +194,26 @@ class PaymentSimulation extends BaseController
 
         // Store under the canonical key that Cart::payment_success() reads.
         $pendingSession = [
-            'user_id'             => $userId,
-            'order_id'            => $orderId,
-            'order_number'        => $reference,
-            'checkout_session_id' => $resolvedCheckoutSessionId,
-            'checkout_url'        => $resolvedCheckoutUrl,
-            'amount'              => round($totalAmount, 2),
-            'currency'            => 'PHP',
-            'status'              => 'pending',
-            'source'              => $source,
-            'created_at'          => date('Y-m-d H:i:s'),
-        ];
-        session()->set('pending_product_payment', $pendingSession);
-        // Keep legacy key for any code that still reads it.
-        session()->set('digital_product_payment_simulation', array_merge($pendingSession, [
-            'reference'                    => $reference,
-            'line_items'                   => $lineItems,
-            'paymongo_checkout_reference'  => self::DIGITAL_PRODUCT_CHECKOUT_REFERENCE_URL,
-        ]));
+    'user_id'             => $userId,
+    'order_id'            => $orderId,
+    'order_number'        => $reference,
+    'checkout_session_id' => $resolvedCheckoutSessionId,
+    'checkout_url'        => $resolvedCheckoutUrl,
+    'amount'              => round($totalAmount, 2),
+    'total_amount'        => round($totalAmount, 2),
+    'currency'            => 'PHP',
+    'status'              => 'pending',
+    'source'              => $source,
+    'created_at'          => date('Y-m-d H:i:s'),
+];
+
+session()->set('pending_product_payment', $pendingSession);
+
+session()->set('digital_product_payment_simulation', array_merge($pendingSession, [
+    'reference'                   => $reference,
+    'line_items'                  => $lineItems,
+    'paymongo_checkout_reference' => self::DIGITAL_PRODUCT_CHECKOUT_REFERENCE_URL,
+]));
 
         return $this->response->setJSON([
             'success' => true,
@@ -579,12 +581,12 @@ class PaymentSimulation extends BaseController
         }
 
         return view('payment_digital_product_authorize', [
-            'reference' => (string) ($simulation['reference'] ?? ''),
-            'amount' => number_format((float) ($simulation['total_amount'] ?? 0), 2),
-            'currency' => (string) ($simulation['currency'] ?? 'PHP'),
-            'cancelUrl' => base_url('cart'),
-            'checkoutReference' => (string) ($simulation['paymongo_checkout_reference'] ?? self::DIGITAL_PRODUCT_CHECKOUT_REFERENCE_URL),
-        ]);
+    'reference' => (string) ($simulation['reference'] ?? ''),
+    'amount' => number_format((float) ($simulation['total_amount'] ?? $simulation['amount'] ?? 0), 2),
+    'currency' => (string) ($simulation['currency'] ?? 'PHP'),
+    'cancelUrl' => base_url('cart'),
+    'checkoutReference' => (string) ($simulation['paymongo_checkout_reference'] ?? self::DIGITAL_PRODUCT_CHECKOUT_REFERENCE_URL),
+]);
     }
 
     public function digitalProductStatus()
@@ -598,7 +600,7 @@ class PaymentSimulation extends BaseController
                 'reference' => $simulation['reference'] ?? null,
                 'checkout_session_id' => $simulation['checkout_session_id'] ?? null,
                 'checkout_url' => $simulation['checkout_url'] ?? null,
-                'amount' => $simulation['total_amount'] ?? null,
+                'amount' => $simulation['total_amount'] ?? $simulation['amount'] ?? null,
                 'currency' => $simulation['currency'] ?? null,
                 'source' => $simulation['source'] ?? null,
             ],
