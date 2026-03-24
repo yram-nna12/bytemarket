@@ -1207,7 +1207,7 @@ if (!is_array($flashErrors)) {
 })();
 </script>
 
- <?= view('footer') ?>
- 
+<?= $this->include('footer') ?>
+
 </body>
 </html>

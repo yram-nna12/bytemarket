@@ -54,6 +54,8 @@
             justify-content: center;
             min-width: max-content;
             height: 56px;
+            margin: 0;
+            padding: 0;
         }
 
         .top-categories-list li {
@@ -166,6 +168,10 @@
             overflow: hidden;
         }
 
+        .faq-item.hidden {
+            display: none;
+        }
+
         .faq-item.open {
             background: #f7f8fa;
         }
@@ -215,6 +221,23 @@
         .faq-item.open .faq-a {
             max-height: 220px;
             padding-bottom: 16px;
+        }
+
+        .faq-empty {
+            display: none;
+            max-width: 860px;
+            margin: 0 auto;
+            border-radius: 8px;
+            background: #f3f4f6;
+            box-shadow: 0 8px 14px rgba(8, 47, 73, 0.2);
+            padding: 18px;
+            color: var(--text-muted);
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .faq-empty.show {
+            display: block;
         }
 
         @media (max-width: 920px) {
@@ -291,26 +314,29 @@
         <h1 class="faq-title">Frequently Asked Questions</h1>
 
         <div class="faq-topics" role="tablist" aria-label="FAQ Topics">
-            <button class="topic-btn active" type="button" aria-label="General Questions">
+            <button class="topic-btn active" type="button" aria-label="General Questions" data-topic="general">
                 <svg class="topic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"></circle><path d="M2 21c0-3.5 3-6 7-6"></path><circle cx="17" cy="8" r="3"></circle><path d="M14 21c.3-2.3 2.2-4 4.6-4 1.4 0 2.7.5 3.4 1.4"></path><path d="M11 13h2m-1-1v2"></path></svg>
                 <span class="topic-label">General Questions</span>
             </button>
-            <button class="topic-btn" type="button" aria-label="Payment and Security">
+
+            <button class="topic-btn" type="button" aria-label="Payment and Security" data-topic="payment">
                 <svg class="topic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
                 <span class="topic-label">Payment &amp; Security</span>
             </button>
-            <button class="topic-btn" type="button" aria-label="Downloads">
+
+            <button class="topic-btn" type="button" aria-label="Downloads" data-topic="downloads">
                 <svg class="topic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.5A4.5 4.5 0 0 0 17 8h-1A6 6 0 0 0 4 9.5"></path><path d="M12 12v8"></path><path d="m8.5 16.5 3.5 3.5 3.5-3.5"></path></svg>
                 <span class="topic-label">Downloads</span>
             </button>
-            <button class="topic-btn" type="button" aria-label="Account">
+
+            <button class="topic-btn" type="button" aria-label="Account" data-topic="account">
                 <svg class="topic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20a8 8 0 0 1 16 0"></path><path d="m16.7 15.8 1.6 1.6 3-3"></path></svg>
                 <span class="topic-label">Account</span>
             </button>
         </div>
 
-        <section class="faq-list" aria-label="FAQ Accordion">
-            <article class="faq-item">
+        <section class="faq-list" aria-label="FAQ Accordion" id="faqList">
+            <article class="faq-item" data-topic="general">
                 <button class="faq-q" type="button" aria-expanded="false">HOW THIS APP WORKS?
                     <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                 </button>
@@ -319,7 +345,7 @@
                 </div>
             </article>
 
-            <article class="faq-item">
+            <article class="faq-item" data-topic="general">
                 <button class="faq-q" type="button" aria-expanded="false">WHAT KIND OF PRODUCTS ARE AVAILABLE ON BYTE MARKET?
                     <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                 </button>
@@ -328,7 +354,7 @@
                 </div>
             </article>
 
-            <article class="faq-item open">
+            <article class="faq-item open" data-topic="general">
                 <button class="faq-q" type="button" aria-expanded="true">DO I NEED AN ACCOUNT TO BROWSE PRODUCTS?
                     <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                 </button>
@@ -337,7 +363,7 @@
                 </div>
             </article>
 
-            <article class="faq-item">
+            <article class="faq-item" data-topic="general">
                 <button class="faq-q" type="button" aria-expanded="false">IS THIS APP FOR FREE?
                     <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                 </button>
@@ -346,29 +372,152 @@
                 </div>
             </article>
 
-            <article class="faq-item">
-                <button class="faq-q" type="button" aria-expanded="false">CAN I GET ASSISTANT?
+            <article class="faq-item" data-topic="general">
+                <button class="faq-q" type="button" aria-expanded="false">CAN I GET ASSISTANCE?
                     <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                 </button>
                 <div class="faq-a">
                     Yes. If you need help with your account, payment, or downloads, contact support through the platform's help channels.
                 </div>
             </article>
+
+            <article class="faq-item" data-topic="payment">
+                <button class="faq-q" type="button" aria-expanded="false">IS PAYMENT SECURE ON BYTEMARKET?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    Yes. Payments are processed through secured checkout flows and access to paid products is only granted after successful payment confirmation.
+                </div>
+            </article>
+
+            <article class="faq-item" data-topic="payment">
+                <button class="faq-q" type="button" aria-expanded="false">WHAT PAYMENT METHODS ARE ACCEPTED?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    Available payment options may include wallet-based and supported digital payment methods shown during checkout.
+                </div>
+            </article>
+
+            <article class="faq-item" data-topic="payment">
+                <button class="faq-q" type="button" aria-expanded="false">WHY IS MY PAYMENT STILL PENDING?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    Pending payments can happen if verification is still processing. Wait a short while and refresh your order status before retrying.
+                </div>
+            </article>
+
+            <article class="faq-item" data-topic="downloads">
+                <button class="faq-q" type="button" aria-expanded="false">WHERE CAN I FIND MY PURCHASED FILES?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    After a successful purchase, go to My Orders to access download links, files, or product redirects for your purchased items.
+                </div>
+            </article>
+
+            <article class="faq-item" data-topic="downloads">
+                <button class="faq-q" type="button" aria-expanded="false">WHY CAN’T I DOWNLOAD MY PRODUCT?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    Download access is only available for completed purchases. Check that your payment succeeded and that the product has a downloadable file.
+                </div>
+            </article>
+
+            <article class="faq-item" data-topic="downloads">
+                <button class="faq-q" type="button" aria-expanded="false">CAN I DOWNLOAD MY PURCHASE AGAIN LATER?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    Yes, as long as the purchase remains valid and the product still has an accessible file or delivery link in your order history.
+                </div>
+            </article>
+
+            <article class="faq-item" data-topic="account">
+                <button class="faq-q" type="button" aria-expanded="false">HOW DO I UPDATE MY ACCOUNT SETTINGS?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    Open your account settings from the profile menu to update your email, password, preferred payment method, and other account details.
+                </div>
+            </article>
+
+            <article class="faq-item" data-topic="account">
+                <button class="faq-q" type="button" aria-expanded="false">HOW DO I BECOME A SELLER?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    Use the Become a Seller option from your account area to open the subscription page and follow the seller membership process.
+                </div>
+            </article>
+
+            <article class="faq-item" data-topic="account">
+                <button class="faq-q" type="button" aria-expanded="false">WHAT SHOULD I DO IF I FORGOT MY PASSWORD?
+                    <svg class="faq-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.167l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.51a.75.75 0 0 1-1.08 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                </button>
+                <div class="faq-a">
+                    Use the password recovery option on the login page, or contact support if you cannot regain access to your account.
+                </div>
+            </article>
         </section>
+
+        <div class="faq-empty" id="faqEmptyState">
+            No questions are available for this category yet.
+        </div>
     </main>
 
     <script>
+        const faqItems = Array.from(document.querySelectorAll('.faq-item'));
+        const topicButtons = Array.from(document.querySelectorAll('.topic-btn'));
+        const faqEmptyState = document.getElementById('faqEmptyState');
+
+        function closeAllFaqItems() {
+            faqItems.forEach((el) => {
+                el.classList.remove('open');
+                const btn = el.querySelector('.faq-q');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            });
+        }
+
+        function openFirstVisibleFaq() {
+            const firstVisible = faqItems.find((item) => !item.classList.contains('hidden'));
+            if (!firstVisible) return;
+
+            firstVisible.classList.add('open');
+            const btn = firstVisible.querySelector('.faq-q');
+            if (btn) btn.setAttribute('aria-expanded', 'true');
+        }
+
+        function filterFaqByTopic(topic) {
+            closeAllFaqItems();
+
+            let visibleCount = 0;
+
+            faqItems.forEach((item) => {
+                const itemTopic = item.dataset.topic || '';
+                const shouldShow = itemTopic === topic;
+
+                item.classList.toggle('hidden', !shouldShow);
+                if (shouldShow) visibleCount++;
+            });
+
+            faqEmptyState.classList.toggle('show', visibleCount === 0);
+
+            if (visibleCount > 0) {
+                openFirstVisibleFaq();
+            }
+        }
+
         document.querySelectorAll('.faq-q').forEach((button) => {
             button.addEventListener('click', () => {
                 const item = button.closest('.faq-item');
-                if (!item) return;
+                if (!item || item.classList.contains('hidden')) return;
 
                 const isOpen = item.classList.contains('open');
-                document.querySelectorAll('.faq-item').forEach((el) => {
-                    el.classList.remove('open');
-                    const btn = el.querySelector('.faq-q');
-                    if (btn) btn.setAttribute('aria-expanded', 'false');
-                });
+
+                closeAllFaqItems();
 
                 if (!isOpen) {
                     item.classList.add('open');
@@ -377,12 +526,17 @@
             });
         });
 
-        document.querySelectorAll('.topic-btn').forEach((button) => {
+        topicButtons.forEach((button) => {
             button.addEventListener('click', () => {
-                document.querySelectorAll('.topic-btn').forEach((el) => el.classList.remove('active'));
+                topicButtons.forEach((el) => el.classList.remove('active'));
                 button.classList.add('active');
+
+                const topic = button.dataset.topic || 'general';
+                filterFaqByTopic(topic);
             });
         });
+
+        filterFaqByTopic('general');
     </script>
 
     <?= view('footer') ?>
