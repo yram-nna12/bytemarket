@@ -605,8 +605,8 @@ $source = $apiCheckout ? 'paymongo_checkout_session' : 'local_authorize_fallback
 
         'successTitle'          => 'Payment submitted',
         'successMessage'        => 'Your seller membership payment has been submitted successfully.',
-        'successButtonLabel'    => 'GO TO SUBSCRIPTION',
-        'successRedirectUrl'    => base_url('subscription'),
+        'successButtonLabel'    => 'GO TO DASHBOARD',
+        'successRedirectUrl'    => base_url('dashboard'),
 
         'processingTitle'       => 'Your payment is processing',
         'processingMessage'     => 'Thank you for your patience.',
@@ -910,7 +910,7 @@ $source = $apiCheckout ? 'paymongo_checkout_session' : 'local_authorize_fallback
         return $this->response->setJSON([
             'success' => true,
             'message' => 'Simulated seller subscription payment marked as paid.',
-            'redirect_url' => base_url('subscription'),
+            'redirect_url' => base_url('dashboard'),
             'data' => $simulation,
         ]);
     }
@@ -920,12 +920,12 @@ $source = $apiCheckout ? 'paymongo_checkout_session' : 'local_authorize_fallback
         $simulation = session()->get('seller_subscription_payment_simulation');
 
         if (!$simulation) {
-            return redirect()->to('subscription')->with('error', 'No checkout session found. Please subscribe again.');
+            return redirect()->to('dashboard')->with('error', 'No checkout session found. Please try again.');
         }
 
         $this->finalizeSimulatedSellerSubscriptionPayment($simulation);
 
-        return redirect()->to('subscription')->with('success', 'Membership payment simulated via PayMongo checkout session. Your seller membership is now active.');
+        return redirect()->to('dashboard')->with('success', 'Membership payment simulated via PayMongo checkout session. Your seller membership is now active.');
     }
 
     private function finalizeSimulatedSellerSubscriptionPayment(array $simulation): array
