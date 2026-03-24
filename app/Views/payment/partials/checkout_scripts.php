@@ -1,22 +1,23 @@
 <script>
 (() => {
     const state = {
-        checkoutType: <?= json_encode($checkoutType ?? 'cart') ?>,
-        selectedMethod: <?= json_encode($defaultMethod ?? 'gcash') ?>,
-        selectedLabel: 'GCash',
-        selectedDesc: 'xxxx-xxx-x416',
-        selectedBadge: 'G',
-        selectedBrandColor: '#0057d9',
-        selectedProcessingTitle: 'Your payment is processing',
-        selectedProcessingMessage: 'Thank you for your patience.',
-        selectedSuccessHint: 'Paid via GCash',
+    checkoutType: <?= json_encode($checkoutType ?? 'cart') ?>,
+    selectedMethod: <?= json_encode($defaultMethod ?? 'gcash') ?>,
+    selectedLabel: 'GCash',
+    selectedDesc: 'xxxx-xxx-x416',
+    selectedBadge: 'G',
+    selectedBrandColor: '#0057d9',
+    selectedProcessingTitle: 'Your payment is processing',
+    selectedProcessingMessage: 'Thank you for your patience.',
+    selectedSuccessHint: 'Paid via GCash',
 
-        markPaidUrl: <?= json_encode($markPaidUrl ?? '') ?>,
-        cancelUrl: <?= json_encode($cancelUrl ?? '') ?>,
-        successRedirectUrl: <?= json_encode($successRedirectUrl ?? ($myOrdersUrl ?? '')) ?>,
-        csrfTokenName: <?= json_encode($csrfTokenName ?? csrf_token()) ?>,
-        csrfHash: <?= json_encode($csrfHash ?? csrf_hash()) ?>,
-    };
+    markPaidUrl: <?= json_encode($markPaidUrl ?? '') ?>,
+    createSessionUrl: <?= json_encode($createSessionUrl ?? '') ?>,
+    cancelUrl: <?= json_encode($cancelUrl ?? '') ?>,
+    successRedirectUrl: <?= json_encode($successRedirectUrl ?? ($myOrdersUrl ?? '')) ?>,
+    csrfTokenName: <?= json_encode($csrfTokenName ?? csrf_token()) ?>,
+    csrfHash: <?= json_encode($csrfHash ?? csrf_hash()) ?>,
+};
 
     const sectionMethod = document.getElementById('section-method');
     const sectionDetails = document.getElementById('section-details');
@@ -167,36 +168,52 @@
     });
 
     btnPayNow?.addEventListener('click', async () => {
+    if (state.checkoutType === 'seller_membership') {
         if (state.selectedMethod === 'card') {
             cardOverlay.classList.add('show');
             return;
         }
 
-        showProcessing(state.selectedMethod);
-        await delay(1800);
-        await markPaymentPaid();
-    });
+        await redirectToSellerMembershipCheckout();
+        return;
+    }
+
+    if (state.selectedMethod === 'card') {
+        cardOverlay.classList.add('show');
+        return;
+    }
+
+    showProcessing(state.selectedMethod);
+    await delay(1800);
+    await markPaymentPaid();
+});
 
     closeCardOverlay?.addEventListener('click', () => {
         cardOverlay.classList.remove('show');
     });
 
     btnCardPayNow?.addEventListener('click', async () => {
-        const cardName = document.getElementById('cardName').value.trim();
-        const cardNumber = document.getElementById('cardNumber').value.trim();
-        const cardExpiry = document.getElementById('cardExpiry').value.trim();
-        const cardCvc = document.getElementById('cardCvc').value.trim();
+    const cardName = document.getElementById('cardName').value.trim();
+    const cardNumber = document.getElementById('cardNumber').value.trim();
+    const cardExpiry = document.getElementById('cardExpiry').value.trim();
+    const cardCvc = document.getElementById('cardCvc').value.trim();
 
-        if (!cardName || !cardNumber || !cardExpiry || !cardCvc) {
-            alert('Please complete the card details first.');
-            return;
-        }
+    if (!cardName || !cardNumber || !cardExpiry || !cardCvc) {
+        alert('Please complete the card details first.');
+        return;
+    }
 
-        cardOverlay.classList.remove('show');
-        showProcessing('card');
-        await delay(1800);
-        await markPaymentPaid();
-    });
+    cardOverlay.classList.remove('show');
+
+    if (state.checkoutType === 'seller_membership') {
+        await redirectToSellerMembershipCheckout();
+        return;
+    }
+
+    showProcessing('card');
+    await delay(1800);
+    await markPaymentPaid();
+});
 
     btnGoToOrders?.addEventListener('click', () => {
         window.location.href = state.successRedirectUrl;
@@ -228,6 +245,43 @@
         processingOverlay.classList.remove('show');
         successOverlay.classList.add('show');
     }
+
+async function redirectToSellerMembershipCheckout() {
+    try {
+        if (!state.createSessionUrl) {
+            alert('Checkout session URL is missing.');
+            return;
+        }
+
+        showProcessing(state.selectedMethod);
+
+        const response = await fetch(state.createSessionUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                payment_method: state.selectedMethod,
+                checkout_type: state.checkoutType
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.data?.checkout_url) {
+            processingOverlay.classList.remove('show');
+            alert(data.message || 'Unable to create checkout session.');
+            return;
+        }
+
+        window.location.href = data.data.checkout_url;
+    } catch (error) {
+        processingOverlay.classList.remove('show');
+        alert('Unable to connect to payment checkout.');
+        console.error(error);
+    }
+}
 
     async function markPaymentPaid() {
         try {

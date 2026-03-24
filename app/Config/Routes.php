@@ -152,6 +152,8 @@ $routes->post('subscription/terms_agree', 'Subscription::terms_agree', ['filter'
 $routes->post('subscription/terms_decline', 'Subscription::terms_decline', ['filter' => 'auth']);
 
 // Payment simulation routes (seller subscription)
+// Seller membership payment routes
+$routes->get('payment/seller-subscription/checkout', 'PaymentSimulation::sellerSubscriptionCheckout', ['filter' => 'auth']);
 $routes->post('payment/seller-subscription/checkout-session', 'PaymentSimulation::createSellerSubscriptionCheckoutSession', ['filter' => 'auth']);
 $routes->get('payment/seller-subscription/authorize-test', 'PaymentSimulation::authorizeTestPayment', ['filter' => 'auth']);
 $routes->get('payment/seller-subscription/success', 'PaymentSimulation::sellerSubscriptionSuccess', ['filter' => 'auth']);

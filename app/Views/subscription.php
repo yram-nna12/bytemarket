@@ -1711,40 +1711,11 @@
                         
                         // If user clicked Activate Membership button, submit activation form directly
                         if (isActivatingMembership && activationForm) {
-                            // Show loading state
-                            activateMembershipBtn.disabled = true;
-                            activateMembershipBtn.textContent = 'Processing...';
-
-                            fetch('<?= base_url('payment/seller-subscription/checkout-session') ?>', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-Requested-With': 'XMLHttpRequest'
-                                },
-                                body: JSON.stringify({
-                                    membership: 'seller',
-                                    amount: 99.00,
-                                    currency: 'PHP'
-                                })
-                            })
-                            .then(response => response.json())
-                            .then(checkoutData => {
-                                if (checkoutData.success && checkoutData.data?.checkout_url) {
-                                    window.location.href = checkoutData.data.checkout_url;
-                                    return;
-                                }
-
-                                activateMembershipBtn.disabled = false;
-                                activateMembershipBtn.textContent = 'SUBSCRIBE';
-                                alert(checkoutData.message || 'Unable to create checkout session. Please try again.');
-                            })
-                            .catch(error => {
-                                console.error('Checkout session error:', error);
-                                activateMembershipBtn.disabled = false;
-                                activateMembershipBtn.textContent = 'SUBSCRIBE';
-                                alert('An error occurred while creating checkout session. Please try again.');
-                            });
-                        } else {
+    activateMembershipBtn.disabled = true;
+    activateMembershipBtn.textContent = 'Processing...';
+    window.location.href = '<?= base_url('payment/seller-subscription/checkout') ?>';
+    return;
+}else {
                             alert('Thank you for agreeing to the Terms and Conditions. You can now proceed with your subscription.');
                             // Optionally reload page or enable subscription features
                             // window.location.reload();

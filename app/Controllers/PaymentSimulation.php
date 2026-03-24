@@ -291,27 +291,31 @@ session()->set('digital_product_payment_simulation', array_merge($pendingSession
             ])->setStatusCode(401);
         }
 
-        $checkoutSessionId = 'cs_sim_' . bin2hex(random_bytes(6));
-        $apiCheckout = $this->createPayMongoCheckoutSessionViaCurl($userId);
-        $resolvedCheckoutSessionId = $apiCheckout['id'] ?? $checkoutSessionId;
-        $localAuthorizeUrl = base_url('payment/seller-subscription/authorize-test');
-        $resolvedCheckoutUrl = $apiCheckout['checkout_url'] ?? $localAuthorizeUrl;
-        $source = $apiCheckout ? 'paymongo_checkout_session' : 'local_authorize_fallback';
+        $payload = $this->request->getJSON(true);
+$selectedMethod = trim((string) ($payload['payment_method'] ?? 'gcash'));
 
-        session()->set('seller_subscription_payment_simulation', [
-            'user_id' => $userId,
-            'checkout_session_id' => $resolvedCheckoutSessionId,
-            'checkout_url' => $resolvedCheckoutUrl,
-            'payment_method_types' => self::PAYMENT_METHOD_TYPES,
-            'amount' => 99.00,
-            'currency' => 'PHP',
-            'paymongo_checkout_reference' => self::SELLER_SUBSCRIPTION_CHECKOUT_URL,
-            'cancel_url' => self::SELLER_SUBSCRIPTION_CANCEL_URL,
-            'status' => 'pending',
-            'source' => $source,
-            'receipt_email_sent' => false,
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
+$checkoutSessionId = 'cs_sim_' . bin2hex(random_bytes(6));
+$apiCheckout = $this->createPayMongoCheckoutSessionViaCurl($userId);
+$resolvedCheckoutSessionId = $apiCheckout['id'] ?? $checkoutSessionId;
+$localAuthorizeUrl = base_url('payment/seller-subscription/authorize-test');
+$resolvedCheckoutUrl = $apiCheckout['checkout_url'] ?? $localAuthorizeUrl;
+$source = $apiCheckout ? 'paymongo_checkout_session' : 'local_authorize_fallback';
+
+       session()->set('seller_subscription_payment_simulation', [
+    'user_id' => $userId,
+    'checkout_session_id' => $resolvedCheckoutSessionId,
+    'checkout_url' => $resolvedCheckoutUrl,
+    'payment_method' => $selectedMethod,
+    'payment_method_types' => self::PAYMENT_METHOD_TYPES,
+    'amount' => 99.00,
+    'currency' => 'PHP',
+    'paymongo_checkout_reference' => self::SELLER_SUBSCRIPTION_CHECKOUT_URL,
+    'cancel_url' => self::SELLER_SUBSCRIPTION_CANCEL_URL,
+    'status' => 'pending',
+    'source' => $source,
+    'receipt_email_sent' => false,
+    'created_at' => date('Y-m-d H:i:s'),
+]);
 
         return $this->response->setJSON([
             'success' => true,
@@ -541,8 +545,97 @@ session()->set('digital_product_payment_simulation', array_merge($pendingSession
         ];
     }
 
+    public function sellerSubscriptionCheckout()
+{
+    $userId = (int) (session()->get('userId') ?? 0);
+
+    if ($userId <= 0) {
+        return redirect()->to(base_url('login'));
+    }
+
+    $paymentMethods = [
+        [
+            'code' => 'gcash',
+            'label' => 'GCash',
+            'group' => 'Saved Payment',
+            'description' => 'Fast wallet checkout',
+        ],
+        [
+            'code' => 'maya',
+            'label' => 'Maya',
+            'group' => 'Saved Payment',
+            'description' => 'Quick wallet payment',
+        ],
+        [
+            'code' => 'card',
+            'label' => 'Credit / Debit Card',
+            'group' => 'Other Payment',
+            'description' => 'Visa / Mastercard',
+        ],
+    ];
+
+    $items = [[
+        'title' => 'ByteMarket Seller Membership',
+        'quantity' => 1,
+        'unit_price' => 99.00,
+        'subtotal' => 99.00,
+        'preview_url' => '',
+        'redirect_url' => '',
+    ]];
+
+    return view('payment/shared_checkout', [
+        'checkoutType'          => 'seller_membership',
+
+        'pageTitle'             => 'Payment',
+        'pageTitleAccent'       => 'Methods',
+        'pageSubtitle'          => '',
+        'pageHelper'            => 'All payments are secure and encrypted',
+
+        'detailsTitle'          => 'Payment Details',
+        'detailsSubtitle'       => 'Seller Membership',
+        'detailsHelper'         => 'Activate your seller membership securely.',
+
+        'confirmButtonLabel'    => 'Confirm',
+        'productsLabel'         => 'Subscription Plan',
+        'paymentMethodLabel'    => 'Payment Method',
+        'changeMethodLabel'     => 'Change',
+        'totalLabel'            => 'Total',
+        'payLaterLabel'         => 'CANCEL',
+        'payNowLabel'           => 'PAY NOW',
+
+        'successTitle'          => 'Payment submitted',
+        'successMessage'        => 'Your seller membership payment has been submitted successfully.',
+        'successButtonLabel'    => 'GO TO SUBSCRIPTION',
+        'successRedirectUrl'    => base_url('subscription'),
+
+        'processingTitle'       => 'Your payment is processing',
+        'processingMessage'     => 'Thank you for your patience.',
+        'cardProcessingTitle'   => 'Your card payment is processing',
+        'cardProcessingMessage' => 'Please wait while we securely authorize your card.',
+
+        'orderId'               => 0,
+        'orderNumber'           => 'SELLER-MEMBERSHIP',
+        'amountValue'           => 99.00,
+        'amount'                => number_format(99.00, 2),
+        'currency'              => 'PHP',
+        'items'                 => $items,
+        'paymentMethods'        => $paymentMethods,
+        'defaultMethod'         => 'gcash',
+        'cancelUrl'             => base_url('subscription'),
+        'markPaidUrl'           => '',
+        'createSessionUrl'      => base_url('payment/seller-subscription/checkout-session'),
+        'ordersUrl'             => base_url('subscription'),
+        'myOrdersUrl'           => base_url('subscription'),
+        'csrfTokenName'         => csrf_token(),
+        'csrfHash'              => csrf_hash(),
+    ]);
+}
+
     public function authorizeTestPayment()
     {
+        if (ENVIRONMENT === 'production') {
+    throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+}
         $simulation = session()->get('seller_subscription_payment_simulation');
 
         if (!$simulation) {
