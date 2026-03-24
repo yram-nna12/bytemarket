@@ -144,7 +144,7 @@
         .offer-cards {
             display: flex;
             justify-content: center;
-            gap: 18px;
+            gap: 90px;
             flex-wrap: wrap;
             margin-top: 100px;
         }
@@ -190,7 +190,7 @@
 
         .mission-section {
             background: #171a22;
-            padding: 50px 20px 250px;
+            padding: 90px 20px 250px;
         }
 
         .why-section {
@@ -247,7 +247,7 @@
         }
 
         .cta-logo {
-            width: 150px;
+            width: 410px;
             max-width: 100%;
             filter: brightness(0) invert(1);
         }
