@@ -280,6 +280,7 @@ session()->set('digital_product_payment_simulation', array_merge($pendingSession
             return $this->response->setJSON([
                 'success' => false,
                 'message' => 'Invalid request method.',
+                 'csrfHash' => csrf_hash(),
             ])->setStatusCode(400);
         }
 
@@ -288,11 +289,15 @@ session()->set('digital_product_payment_simulation', array_merge($pendingSession
             return $this->response->setJSON([
                 'success' => false,
                 'message' => 'Please log in to continue.',
+                 'csrfHash' => csrf_hash(),
             ])->setStatusCode(401);
         }
 
         $payload = $this->request->getJSON(true);
-$selectedMethod = trim((string) ($payload['payment_method'] ?? 'gcash'));
+    if (!is_array($payload)) {
+        $payload = [];
+    }
+ $selectedMethod = trim((string) ($payload['payment_method'] ?? 'gcash'));
 
 $checkoutSessionId = 'cs_sim_' . bin2hex(random_bytes(6));
 $apiCheckout = $this->createPayMongoCheckoutSessionViaCurl($userId);
@@ -318,19 +323,21 @@ $source = $apiCheckout ? 'paymongo_checkout_session' : 'local_authorize_fallback
 ]);
 
         return $this->response->setJSON([
-            'success' => true,
-            'message' => $apiCheckout
-                ? 'Seller subscription session created. Redirecting to PayMongo checkout session.'
-                : 'PayMongo session unavailable. Redirecting to local authorize test payment page.',
-            'data' => [
-                'checkout_session_id' => $resolvedCheckoutSessionId,
-                'cancel_url' => self::SELLER_SUBSCRIPTION_CANCEL_URL,
-                'checkout_url' => $resolvedCheckoutUrl,
-                'payment_method_types' => self::PAYMENT_METHOD_TYPES,
-                'paymongo_checkout_reference' => self::SELLER_SUBSCRIPTION_CHECKOUT_URL,
-                'source' => $source,
-            ],
-        ]);
+    'success' => true,
+    'message' => $apiCheckout
+        ? 'Seller subscription session created. Redirecting to PayMongo checkout session.'
+        : 'PayMongo session unavailable. Redirecting to local authorize test payment page.',
+    'csrfHash' => csrf_hash(),
+    'data' => [
+        'checkout_session_id' => $resolvedCheckoutSessionId,
+        'cancel_url' => self::SELLER_SUBSCRIPTION_CANCEL_URL,
+        'checkout_url' => $resolvedCheckoutUrl,
+        'payment_method_types' => self::PAYMENT_METHOD_TYPES,
+        'paymongo_checkout_reference' => self::SELLER_SUBSCRIPTION_CHECKOUT_URL,
+        'source' => $source,
+        'payment_method' => $selectedMethod,
+    ],
+]);
     }
 
     private function createPayMongoCheckoutSessionViaCurl(int $userId): ?array

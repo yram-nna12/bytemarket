@@ -259,15 +259,31 @@ async function redirectToSellerMembershipCheckout() {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest'
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': state.csrfHash
             },
             body: JSON.stringify({
                 payment_method: state.selectedMethod,
-                checkout_type: state.checkoutType
+                checkout_type: state.checkoutType,
+                [state.csrfTokenName]: state.csrfHash
             })
         });
 
-        const data = await response.json();
+        const rawText = await response.text();
+        let data = null;
+
+        try {
+            data = JSON.parse(rawText);
+        } catch (e) {
+            processingOverlay.classList.remove('show');
+            console.error('Non-JSON checkout response:', rawText);
+            alert('Checkout request failed. Server did not return JSON.');
+            return;
+        }
+
+        if (data && data.csrfHash) {
+            state.csrfHash = data.csrfHash;
+        }
 
         if (!response.ok || !data.success || !data.data?.checkout_url) {
             processingOverlay.classList.remove('show');
@@ -278,8 +294,8 @@ async function redirectToSellerMembershipCheckout() {
         window.location.href = data.data.checkout_url;
     } catch (error) {
         processingOverlay.classList.remove('show');
+        console.error('Checkout connection error:', error);
         alert('Unable to connect to payment checkout.');
-        console.error(error);
     }
 }
 
