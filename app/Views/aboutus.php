@@ -30,7 +30,8 @@
         .cta-section {
             position: relative;
             background: #171a22;
-            padding: 70px 20px;
+            padding: 150px 90px;
+            margin-top: 60px
         }
 
         .hero-section::before,
@@ -92,10 +93,10 @@
 
         .hero-title {
             text-align: center;
-            font-size: clamp(34px, 6vw, 66px);
+            font-size: clamp(34px, 6vw, 56px);
             line-height: 1.05;
             font-weight: 800;
-            margin: 0 0 18px;
+            margin: 0 0 30px;
             text-shadow: 0 5px 0 rgba(0,0,0,0.20);
         }
 
@@ -113,14 +114,15 @@
             max-width: 760px;
             margin: 0 auto;
             text-align: center;
-            font-size: 13px;
+            font-size: 18px;
             line-height: 1.7;
             color: rgba(255,255,255,0.82);
+            margin-top: 40px;
         }
 
         .section-title {
             text-align: center;
-            font-size: 28px;
+            font-size: 48px;
             font-weight: 800;
             margin: 0 0 10px;
         }
@@ -128,8 +130,8 @@
         .section-subtext {
             text-align: center;
             max-width: 740px;
-            margin: 0 auto 28px;
-            font-size: 13px;
+            margin: 0 auto 60px;
+            font-size: 18px;
             line-height: 1.7;
             color: rgba(255,255,255,0.80);
         }
@@ -144,12 +146,12 @@
             justify-content: center;
             gap: 18px;
             flex-wrap: wrap;
-            margin-top: 26px;
+            margin-top: 100px;
         }
 
         .offer-card {
-            width: 200px;
-            min-height: 118px;
+            width: 250px;
+            min-height: 208px;
             border-radius: 10px;
             color: #fff;
             padding: 16px 14px;
@@ -175,26 +177,26 @@
         }
 
         .offer-icon {
-            font-size: 34px;
+            font-size: 70px;
             line-height: 1;
         }
 
         .offer-card h3 {
             margin: 0;
-            font-size: 11px;
+            font-size: 15px;
             line-height: 1.45;
             font-weight: 600;
         }
 
         .mission-section {
             background: #171a22;
-            padding: 0 20px 70px;
+            padding: 50px 20px 250px;
         }
 
         .why-section {
             background: #ffffff;
             color: #101828;
-            padding: 70px 20px;
+            padding: 150px 20px;
         }
 
         .why-section .section-title {
@@ -215,8 +217,8 @@
         }
 
         .why-item img {
-            width: 92px;
-            height: 92px;
+            width: 200px;
+            height: 200px;
             object-fit: contain;
             margin-bottom: 10px;
         }
@@ -347,7 +349,7 @@
         <div class="container">
             <h2 class="section-title">What We Offer</h2>
             <p class="section-subtext">
-                Byte Market is more than just a digital product store — we’re a community dedicated to bringing you the best in digital innovation. Here, you can:
+                Byte Market is more than just a digital product store – we’re a community dedicated to bringing you the best in digital innovation. Here, you can:
             </p>
 
             <div class="offer-cards">
@@ -384,13 +386,13 @@
 
             <div class="why-grid">
                 <div class="why-item">
-                    <img src="<?= base_url('uploads/aboutusassets/Secure Payment.png') ?>" alt="Secure Payments">
+                    <img src="<?= base_url('uploads/aboutusassets/SecurePayment.png') ?>" alt="Secure Payments">
                     <h3>Secure Payments</h3>
                     <p>Enjoy safe transactions with trusted systems for every purchase you make.</p>
                 </div>
 
                 <div class="why-item">
-                    <img src="<?= base_url('uploads/aboutusassets/Vast Product.png') ?>" alt="Vast Product Range">
+                    <img src="<?= base_url('uploads/aboutusassets/VastProduct.png') ?>" alt="Vast Product Range">
                     <h3>Vast Product Range</h3>
                     <p>Explore a wide variety of digital products made to fit your needs.</p>
                 </div>
@@ -419,7 +421,7 @@
     <section class="cta-section">
         <div class="container">
             <div class="cta-inner">
-                <img class="cta-logo" src="<?= base_url('uploads/aboutusassets/white logo.png') ?>" alt="ByteMarket Logo">
+                <img class="cta-logo" src="<?= base_url('uploads/aboutusassets/whitelogo.png') ?>" alt="ByteMarket Logo">
 
                 <div class="cta-content">
                     <h2 class="section-title">

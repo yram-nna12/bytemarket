@@ -36,9 +36,13 @@ if (!is_array($flashErrors)) {
             color: #1f2937;
         }
 
-        .settings-shell {
+        .settings-page-wrap {
             max-width: 1120px;
             margin: 28px auto 40px;
+            padding: 0;
+        }
+
+        .settings-shell {
             background: #fff;
             border: 1px solid #e6e7eb;
             position: relative;
@@ -59,7 +63,7 @@ if (!is_array($flashErrors)) {
             border-radius: 50%;
             background: #a9c4ef;
             right: 80px;
-            bottom: 220px;
+            bottom: 120px;
         }
 
         .settings-shell::after {
@@ -333,12 +337,6 @@ if (!is_array($flashErrors)) {
             font-size: 18px;
         }
 
-        .membership-pending {
-            color: #2f80ed;
-            font-weight: 700;
-            font-size: 18px;
-        }
-
         .membership-date {
             color: #6b7280;
             font-size: 11px;
@@ -589,12 +587,6 @@ if (!is_array($flashErrors)) {
             color: #444;
         }
 
-        .chooser-row-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px;
-        }
-
         .chooser-note {
             margin-top: 10px;
             font-size: 12px;
@@ -602,20 +594,16 @@ if (!is_array($flashErrors)) {
             line-height: 1.5;
         }
 
-        .settings-shell .footer,
-        .settings-shell footer {
-            width: 100%;
-            margin: 0;
-            border-top: 1px solid #e5e7eb;
-        }
-
         @media (max-width: 768px) {
             body {
                 padding-top: 90px;
             }
 
-            .settings-shell {
+            .settings-page-wrap {
                 margin: 0;
+            }
+
+            .settings-shell {
                 border-left: 0;
                 border-right: 0;
             }
@@ -630,10 +618,6 @@ if (!is_array($flashErrors)) {
                 max-width: 230px;
             }
 
-            .chooser-row-2 {
-                grid-template-columns: 1fr;
-            }
-
             .chooser-form-box {
                 padding: 20px 18px;
             }
@@ -644,125 +628,87 @@ if (!is_array($flashErrors)) {
 
 <?= $this->include('header') ?>
 
-<div class="settings-shell">
-    <div class="settings-content">
-        <?php if ($flashSuccess || $flashError || $flashInfo || !empty($flashErrors)): ?>
-            <div class="flash-stack">
-                <?php if (!empty($flashSuccess)): ?>
-                    <div class="flash flash-success">
-                        <div class="flash-title">Success</div>
-                        <div><?= esc((string) $flashSuccess) ?></div>
-                    </div>
-                <?php endif; ?>
+<div class="settings-page-wrap">
+    <div class="settings-shell">
+        <div class="settings-content">
+            <?php if ($flashSuccess || $flashError || $flashInfo || !empty($flashErrors)): ?>
+                <div class="flash-stack">
+                    <?php if (!empty($flashSuccess)): ?>
+                        <div class="flash flash-success">
+                            <div class="flash-title">Success</div>
+                            <div><?= esc((string) $flashSuccess) ?></div>
+                        </div>
+                    <?php endif; ?>
 
-                <?php if (!empty($flashError)): ?>
-                    <div class="flash flash-error">
-                        <div class="flash-title">Error</div>
-                        <div><?= esc((string) $flashError) ?></div>
-                    </div>
-                <?php endif; ?>
+                    <?php if (!empty($flashError)): ?>
+                        <div class="flash flash-error">
+                            <div class="flash-title">Error</div>
+                            <div><?= esc((string) $flashError) ?></div>
+                        </div>
+                    <?php endif; ?>
 
-                <?php if (!empty($flashInfo)): ?>
-                    <div class="flash flash-info">
-                        <div class="flash-title">Information</div>
-                        <div><?= esc((string) $flashInfo) ?></div>
-                    </div>
-                <?php endif; ?>
+                    <?php if (!empty($flashInfo)): ?>
+                        <div class="flash flash-info">
+                            <div class="flash-title">Information</div>
+                            <div><?= esc((string) $flashInfo) ?></div>
+                        </div>
+                    <?php endif; ?>
 
-                <?php if (!empty($flashErrors)): ?>
-                    <div class="flash flash-error">
-                        <div class="flash-title">Please check the following:</div>
-                        <ul>
-                            <?php foreach ($flashErrors as $message): ?>
-                                <li><?= esc((string) $message) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                <?php endif; ?>
-            </div>
-        <?php endif; ?>
-
-        <div class="section">
-            <div class="section-title">Email Address</div>
-            <div class="section-helper">
-                *Enter new email for updating the current email address
-            </div>
-
-            <form action="<?= base_url('subscription/update_email') ?>" method="post">
-                <?= csrf_field() ?>
-                <div class="row-2">
-                    <input class="input" type="text" value="<?= esc($emailAddress !== '' ? $emailAddress : 'example@gmail.com') ?>" readonly>
-                    <input class="input" type="email" name="new_email" placeholder="Enter New Email for Update" required>
+                    <?php if (!empty($flashErrors)): ?>
+                        <div class="flash flash-error">
+                            <div class="flash-title">Please check the following:</div>
+                            <ul>
+                                <?php foreach ($flashErrors as $message): ?>
+                                    <li><?= esc((string) $message) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
                 </div>
-                <button type="submit" class="btn btn-blue">Save Email Address</button>
-            </form>
-        </div>
+            <?php endif; ?>
 
-        <div class="section">
-            <div class="section-title">Password</div>
-            <div class="section-helper">
-                *Enter new password for updating the current password<br>
-                *For security, choose a strong password.
-            </div>
-
-            <form action="<?= base_url('subscription/update_password') ?>" method="post">
-                <?= csrf_field() ?>
-                <div class="password-grid">
-                    <input class="input" type="password" name="current_password" placeholder="Current Password" required>
-                    <input class="input" type="password" name="new_password" placeholder="Enter New Password" required>
-                    <input class="input" type="password" name="confirm_password" placeholder="Confirm Password" required>
-                </div>
-                <button type="submit" class="btn btn-blue">Save Password</button>
-            </form>
-        </div>
-
-        <div class="section">
-            <div class="section-title">Payment Method</div>
-
-            <form action="<?= base_url('subscription/update_payment_method') ?>" method="post" id="paymentMethodForm">
-                <?= csrf_field() ?>
-
-                <div class="method-grid">
-                    <?php foreach ($paymentMethods as $method): ?>
-                        <?php
-                            $code = strtolower(trim((string) ($method['code'] ?? '')));
-                            $label = (string) ($method['label'] ?? ucfirst($code));
-                            $isDefault = (bool) ($method['is_default'] ?? false);
-                        ?>
-                        <label class="method-card <?= $isDefault ? 'is-selected' : '' ?>">
-                            <div class="method-left">
-                                <div class="method-logo <?= $code === 'maya' ? 'logo-maya' : 'logo-gcash' ?>">
-                                    <?= $code === 'maya' ? 'M' : 'G' ?>
-                                </div>
-                                <div class="method-text">
-                                    <span class="method-name"><?= esc($label) ?></span>
-                                    <?php if ($isDefault): ?>
-                                        <span class="method-badge">Default</span>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-
-                            <input type="radio" name="payment_method" value="<?= esc($code) ?>" <?= $isDefault ? 'checked' : '' ?>>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-
-                <div class="method-actions">
-                    <button type="submit" class="btn btn-blue">Save Payment Method</button>
-                    <button type="button" class="icon-submit-btn" id="openPaymentMethodChooser" title="Add Payment Method">+</button>
-                </div>
-            </form>
-        </div>
-
-        <?php if ($isSeller): ?>
             <div class="section">
-                <div class="section-title">Cash Out Method</div>
+                <div class="section-title">Email Address</div>
+                <div class="section-helper">
+                    *Enter new email for updating the current email address
+                </div>
 
-                <form action="<?= base_url('subscription/update_cashout') ?>" method="post" id="cashoutMethodForm">
+                <form action="<?= base_url('subscription/update_email') ?>" method="post">
+                    <?= csrf_field() ?>
+                    <div class="row-2">
+                        <input class="input" type="text" value="<?= esc($emailAddress !== '' ? $emailAddress : 'example@gmail.com') ?>" readonly>
+                        <input class="input" type="email" name="new_email" placeholder="Enter New Email for Update" required>
+                    </div>
+                    <button type="submit" class="btn btn-blue">Save Email Address</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Password</div>
+                <div class="section-helper">
+                    *Enter new password for updating the current password<br>
+                    *For security, choose a strong password.
+                </div>
+
+                <form action="<?= base_url('subscription/update_password') ?>" method="post">
+                    <?= csrf_field() ?>
+                    <div class="password-grid">
+                        <input class="input" type="password" name="current_password" placeholder="Current Password" required>
+                        <input class="input" type="password" name="new_password" placeholder="Enter New Password" required>
+                        <input class="input" type="password" name="confirm_password" placeholder="Confirm Password" required>
+                    </div>
+                    <button type="submit" class="btn btn-blue">Save Password</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Payment Method</div>
+
+                <form action="<?= base_url('subscription/update_payment_method') ?>" method="post" id="paymentMethodForm">
                     <?= csrf_field() ?>
 
                     <div class="method-grid">
-                        <?php foreach ($cashOutMethods as $method): ?>
+                        <?php foreach ($paymentMethods as $method): ?>
                             <?php
                                 $code = strtolower(trim((string) ($method['code'] ?? '')));
                                 $label = (string) ($method['label'] ?? ucfirst($code));
@@ -781,74 +727,114 @@ if (!is_array($flashErrors)) {
                                     </div>
                                 </div>
 
-                                <input type="radio" name="cashout_method" value="<?= esc($code) ?>" <?= $isDefault ? 'checked' : '' ?>>
+                                <input type="radio" name="payment_method" value="<?= esc($code) ?>" <?= $isDefault ? 'checked' : '' ?>>
                             </label>
                         <?php endforeach; ?>
                     </div>
 
                     <div class="method-actions">
-                        <button type="submit" class="btn btn-blue">Save Cash Out Method</button>
-                        <button type="button" class="icon-submit-btn" id="openCashoutMethodChooser" title="Add Cash Out Method">+</button>
+                        <button type="submit" class="btn btn-blue">Save Payment Method</button>
+                        <button type="button" class="icon-submit-btn" id="openPaymentMethodChooser" title="Add Payment Method">+</button>
                     </div>
                 </form>
             </div>
-        <?php endif; ?>
 
-        <div class="section">
-            <div class="section-title">Membership Status</div>
+            <?php if ($isSeller): ?>
+                <div class="section">
+                    <div class="section-title">Cash Out Method</div>
 
-            <?php if ($isSeller && $isMembershipActive): ?>
-                <div class="membership-line">
-                    <div class="membership-active"><?= esc($membershipLabel ?: 'Active') ?></div>
-                    <div class="membership-date">
-                        valid until <?= esc((string) ($membershipCard['valid_until'] ?? '—')) ?>
-                    </div>
-                </div>
+                    <form action="<?= base_url('subscription/update_cashout') ?>" method="post" id="cashoutMethodForm">
+                        <?= csrf_field() ?>
 
-                <div class="membership-card">
-                    <div class="membership-card-brand">ByteMarket</div>
-                    <div class="membership-card-title">
-                        <?= esc((string) ($membershipCard['title'] ?? 'Seller Membership')) ?>
-                    </div>
+                        <div class="method-grid">
+                            <?php foreach ($cashOutMethods as $method): ?>
+                                <?php
+                                    $code = strtolower(trim((string) ($method['code'] ?? '')));
+                                    $label = (string) ($method['label'] ?? ucfirst($code));
+                                    $isDefault = (bool) ($method['is_default'] ?? false);
+                                ?>
+                                <label class="method-card <?= $isDefault ? 'is-selected' : '' ?>">
+                                    <div class="method-left">
+                                        <div class="method-logo <?= $code === 'maya' ? 'logo-maya' : 'logo-gcash' ?>">
+                                            <?= $code === 'maya' ? 'M' : 'G' ?>
+                                        </div>
+                                        <div class="method-text">
+                                            <span class="method-name"><?= esc($label) ?></span>
+                                            <?php if ($isDefault): ?>
+                                                <span class="method-badge">Default</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
 
-                    <div>
-                        <span class="membership-price"><?= esc((string) ($membershipCard['price'] ?? '₱ 99.00')) ?></span>
-                        <span class="membership-period"><?= esc((string) ($membershipCard['period'] ?? '/month')) ?></span>
-                    </div>
-
-                    <div class="membership-start">
-                        started at <?= esc((string) ($membershipCard['started_at'] ?? '—')) ?>
-                    </div>
-
-                    <?php $features = is_array($membershipCard['features'] ?? null) ? $membershipCard['features'] : []; ?>
-                    <?php if (!empty($features)): ?>
-                        <ul class="membership-features">
-                            <?php foreach ($features as $feature): ?>
-                                <li><?= esc((string) $feature) ?></li>
+                                    <input type="radio" name="cashout_method" value="<?= esc($code) ?>" <?= $isDefault ? 'checked' : '' ?>>
+                                </label>
                             <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                </div>
+                        </div>
 
-                <div class="membership-actions">
-                    <button type="button" class="btn btn-red" id="openCancelMembershipModal">Cancel Membership</button>
-                </div>
-            <?php else: ?>
-                <div class="membership-line">
-                    <div class="membership-pending">Pending</div>
-                </div>
-
-                <div class="membership-actions">
-                    <a href="<?= base_url('subscription') ?>" class="btn btn-blue">Apply for Membership</a>
+                        <div class="method-actions">
+                            <button type="submit" class="btn btn-blue">Save Cash Out Method</button>
+                            <button type="button" class="icon-submit-btn" id="openCashoutMethodChooser" title="Add Cash Out Method">+</button>
+                        </div>
+                    </form>
                 </div>
             <?php endif; ?>
+
+            <div class="section">
+                <div class="section-title">Membership Status</div>
+
+                <?php if ($isSeller && $isMembershipActive): ?>
+                    <div class="membership-line">
+                        <div class="membership-active"><?= esc($membershipLabel ?: 'Active') ?></div>
+                        <div class="membership-date">
+                            valid until <?= esc((string) ($membershipCard['valid_until'] ?? '—')) ?>
+                        </div>
+                    </div>
+
+                    <div class="membership-card">
+                        <div class="membership-card-brand">ByteMarket</div>
+                        <div class="membership-card-title">
+                            <?= esc((string) ($membershipCard['title'] ?? 'Seller Membership')) ?>
+                        </div>
+
+                        <div>
+                            <span class="membership-price"><?= esc((string) ($membershipCard['price'] ?? '₱ 99.00')) ?></span>
+                            <span class="membership-period"><?= esc((string) ($membershipCard['period'] ?? '/month')) ?></span>
+                        </div>
+
+                        <div class="membership-start">
+                            started at <?= esc((string) ($membershipCard['started_at'] ?? '—')) ?>
+                        </div>
+
+                        <?php $features = is_array($membershipCard['features'] ?? null) ? $membershipCard['features'] : []; ?>
+                        <?php if (!empty($features)): ?>
+                            <ul class="membership-features">
+                                <?php foreach ($features as $feature): ?>
+                                    <li><?= esc((string) $feature) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="membership-actions">
+                        <button type="button" class="btn btn-red" id="openCancelMembershipModal">Cancel Membership</button>
+                    </div>
+                <?php else: ?>
+                    <div class="membership-line">
+                        <div class="membership-date">No active membership yet.</div>
+                    </div>
+
+                    <div class="membership-actions">
+                        <a href="<?= base_url('subscription') ?>" class="btn btn-blue">Apply for Membership</a>
+                    </div>
+                <?php endif; ?>
+            </div>
         </div>
     </div>
-
-    <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
-        <?= $this->include('footer') ?>
-    <?php endif; ?>
 </div>
+
+<?php if (is_file(APPPATH . 'Views/footer.php')): ?>
+    <?= $this->include('footer') ?>
+<?php endif; ?>
 
 <?php if ($isSeller && $isMembershipActive): ?>
     <div class="overlay" id="cancelMembershipOverlay">
