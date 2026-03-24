@@ -30,7 +30,8 @@ if (!is_array($flashErrors)) {
         }
 
         body {
-            margin: 130px;
+            margin: 0;
+            padding-top: 110px;
             background: #f5f6f8;
             color: #1f2937;
         }
@@ -38,6 +39,8 @@ if (!is_array($flashErrors)) {
         .settings-shell {
             max-width: 1120px;
             margin: 28px auto 40px;
+            background: #fff;
+            border: 1px solid #e6e7eb;
             position: relative;
             overflow: hidden;
         }
@@ -56,7 +59,7 @@ if (!is_array($flashErrors)) {
             border-radius: 50%;
             background: #a9c4ef;
             right: 80px;
-            bottom: 90px;
+            bottom: 220px;
         }
 
         .settings-shell::after {
@@ -599,7 +602,18 @@ if (!is_array($flashErrors)) {
             line-height: 1.5;
         }
 
+        .settings-shell .footer,
+        .settings-shell footer {
+            width: 100%;
+            margin: 0;
+            border-top: 1px solid #e5e7eb;
+        }
+
         @media (max-width: 768px) {
+            body {
+                padding-top: 90px;
+            }
+
             .settings-shell {
                 margin: 0;
                 border-left: 0;
@@ -830,10 +844,12 @@ if (!is_array($flashErrors)) {
             <?php endif; ?>
         </div>
     </div>
-</div>
- <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
+
+    <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
         <?= $this->include('footer') ?>
-<?php endif; ?>
+    <?php endif; ?>
+</div>
+
 <?php if ($isSeller && $isMembershipActive): ?>
     <div class="overlay" id="cancelMembershipOverlay">
         <div class="modal-box">
@@ -990,7 +1006,7 @@ if (!is_array($flashErrors)) {
     </div>
 </div>
 <?php endif; ?>
-<?= $this->include('footer') ?>
+
 <script>
 (() => {
     const radioGroups = document.querySelectorAll('input[type="radio"][name="payment_method"], input[type="radio"][name="cashout_method"]');
@@ -1208,8 +1224,5 @@ if (!is_array($flashErrors)) {
     });
 })();
 </script>
- <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
-        <?= $this->include('footer') ?>
-    <?php endif; ?>
 </body>
 </html>
