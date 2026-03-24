@@ -1,303 +1,273 @@
 <script>
 (() => {
     const state = {
-    checkoutType: <?= json_encode($checkoutType ?? 'cart') ?>,
-    selectedMethod: <?= json_encode($defaultMethod ?? 'gcash') ?>,
-    selectedLabel: 'GCash',
-    selectedDesc: 'xxxx-xxx-x416',
-    selectedBadge: 'G',
-    selectedBrandColor: '#0057d9',
-    selectedProcessingTitle: 'Your payment is processing',
-    selectedProcessingMessage: 'Thank you for your patience.',
-    selectedSuccessHint: 'Paid via GCash',
+        checkoutType: <?= json_encode($checkoutType ?? 'cart') ?>,
+        selectedMethod: <?= json_encode($defaultMethod ?? 'gcash') ?>,
+        selectedLabel: 'GCash',
+        selectedDesc: 'Fast wallet checkout',
+        selectedBadge: 'G',
+        selectedBrandColor: '#0057d9',
+        selectedProcessingTitle: 'Your payment is processing',
+        selectedProcessingMessage: 'Thank you for your patience.',
+        selectedSuccessHint: 'Paid via GCash',
 
-    markPaidUrl: <?= json_encode($markPaidUrl ?? '') ?>,
-    createSessionUrl: <?= json_encode($createSessionUrl ?? '') ?>,
-    cancelUrl: <?= json_encode($cancelUrl ?? '') ?>,
-    successRedirectUrl: <?= json_encode($successRedirectUrl ?? ($myOrdersUrl ?? '')) ?>,
-    csrfTokenName: <?= json_encode($csrfTokenName ?? csrf_token()) ?>,
-    csrfHash: <?= json_encode($csrfHash ?? csrf_hash()) ?>,
-};
+        markPaidUrl: <?= json_encode($markPaidUrl ?? '') ?>,
+        createSessionUrl: <?= json_encode($createSessionUrl ?? '') ?>,
+        cancelUrl: <?= json_encode($cancelUrl ?? '') ?>,
+        successRedirectUrl: <?= json_encode($successRedirectUrl ?? ($myOrdersUrl ?? '')) ?>,
+        csrfTokenName: <?= json_encode($csrfTokenName ?? csrf_token()) ?>,
+        csrfHash: <?= json_encode($csrfHash ?? csrf_hash()) ?>,
+    };
 
-    const sectionMethod = document.getElementById('section-method');
-    const sectionDetails = document.getElementById('section-details');
+    const methodConfigs = {};
+    <?php foreach (($paymentMethods ?? []) as $method): ?>
+    methodConfigs[<?= json_encode($method['code']) ?>] = {
+        code: <?= json_encode($method['code']) ?>,
+        label: <?= json_encode($method['label'] ?? '') ?>,
+        description: <?= json_encode($method['description'] ?? '') ?>,
+        badge: <?= json_encode($method['badge'] ?? strtoupper(substr($method['label'] ?? '?', 0, 1))) ?>,
+        brand_color: <?= json_encode($method['brand_color'] ?? '#444444') ?>,
+        processing_title: <?= json_encode($method['processing_title'] ?? 'Your payment is processing') ?>,
+        processing_message: <?= json_encode($method['processing_message'] ?? 'Thank you for your patience.') ?>,
+        success_hint: <?= json_encode($method['success_hint'] ?? '') ?>,
+    };
+    <?php endforeach; ?>
 
-    const methodButtons = Array.from(document.querySelectorAll('.payment-option'));
+    const detailsView = document.getElementById('detailsView');
+    const methodsView = document.getElementById('methodsView');
+
+    const methodOptions = Array.from(document.querySelectorAll('.method-option'));
     const btnConfirmMethod = document.getElementById('btnConfirmMethod');
-    const btnChangeMethod = document.getElementById('btnChangeMethod');
+    const btnOpenMethods = document.getElementById('btnOpenMethods');
     const btnPayNow = document.getElementById('btnPayNow');
-    const btnPayLater = document.getElementById('btnPayLater');
 
-    const detailMethodLogo = document.getElementById('detailMethodLogo');
-    const detailMethodLabel = document.getElementById('detailMethodLabel');
-    const detailMethodDesc = document.getElementById('detailMethodDesc');
-    const detailMethodHint = document.getElementById('detailMethodHint');
+    const selectedMethodBadge = document.getElementById('selectedMethodBadge');
+    const selectedMethodLabel = document.getElementById('selectedMethodLabel');
+    const selectedMethodDesc = document.getElementById('selectedMethodDesc');
+    const selectedMethodHint = document.getElementById('selectedMethodHint');
 
     const processingOverlay = document.getElementById('processingOverlay');
-    const processingTitle = document.getElementById('processingTitle');
-    const processingText = document.getElementById('processingText');
-    const processingBadge = document.getElementById('processingBadge');
-    const walletInstructionBox = document.getElementById('walletInstructionBox');
-    const walletInstructionTitle = document.getElementById('walletInstructionTitle');
-    const walletInstructionText = document.getElementById('walletInstructionText');
+    const processingTitleEl = document.getElementById('processingTitle');
+    const processingMessageEl = document.getElementById('processingMessage');
 
     const cardOverlay = document.getElementById('cardOverlay');
-    const closeCardOverlay = document.getElementById('closeCardOverlay');
+    const btnCloseCardOverlay = document.getElementById('btnCloseCardOverlay');
     const btnCardPayNow = document.getElementById('btnCardPayNow');
 
-    const successOverlay = document.getElementById('successOverlay');
-    const successMethodText = document.getElementById('successMethodText');
-    const btnGoToOrders = document.getElementById('btnGoToOrders');
+    function getMethodMeta(code) {
+        return methodConfigs[code] || {
+            code,
+            label: code,
+            description: 'Selected payment method',
+            badge: '?',
+            brand_color: '#444444',
+            processing_title: 'Your payment is processing',
+            processing_message: 'Thank you for your patience.',
+            success_hint: 'Payment completed'
+        };
+    }
 
-    function methodMeta(code) {
-        switch (code) {
-            case 'gcash':
-                return {
-                    label: 'GCash',
-                    desc: 'xxxx-xxx-x416',
-                    badge: 'G',
-                    brandColor: '#0057d9',
-                    logoClass: 'gcash',
-                    processingTitle: 'Redirecting to GCash',
-                    processingMessage: 'Please wait while we connect to your GCash payment flow.',
-                    successHint: 'Paid via GCash',
-                    instructionTitle: 'GCash authorization',
-                    instructionText: 'Open your GCash app and confirm the payment request.',
-                };
-            case 'maya':
-                return {
-                    label: 'Maya',
-                    desc: '',
-                    badge: 'M',
-                    brandColor: '#16a34a',
-                    logoClass: 'maya',
-                    processingTitle: 'Redirecting to Maya',
-                    processingMessage: 'Please wait while we connect to your Maya wallet.',
-                    successHint: 'Paid via Maya',
-                    instructionTitle: 'Maya authorization',
-                    instructionText: 'Approve this payment in your Maya app to continue.',
-                };
-            case 'paypal':
-                return {
-                    label: 'PayPal',
-                    desc: '',
-                    badge: 'P',
-                    brandColor: '#003087',
-                    logoClass: 'paypal',
-                    processingTitle: 'Redirecting to PayPal',
-                    processingMessage: 'Please wait while we connect to PayPal.',
-                    successHint: 'Paid via PayPal',
-                    instructionTitle: 'PayPal confirmation',
-                    instructionText: 'Log in to your PayPal account and review the payment.',
-                };
-            case 'card':
-                return {
-                    label: 'Credit / Debit Card',
-                    desc: '',
-                    badge: '💳',
-                    brandColor: '#444444',
-                    logoClass: 'card',
-                    processingTitle: 'Authorizing card payment',
-                    processingMessage: 'Please wait while we securely authorize your card.',
-                    successHint: 'Paid via Card',
-                    instructionTitle: '',
-                    instructionText: '',
-                };
-            default:
-                return {
-                    label: code,
-                    desc: '',
-                    badge: '?',
-                    brandColor: '#444444',
-                    logoClass: 'card',
-                    processingTitle: 'Processing payment',
-                    processingMessage: 'Please wait while we process your payment.',
-                    successHint: 'Payment completed',
-                    instructionTitle: '',
-                    instructionText: '',
-                };
+    function openMethodsView() {
+        if (detailsView) detailsView.classList.remove('is-active');
+        if (methodsView) methodsView.classList.add('is-active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openDetailsView() {
+        if (methodsView) methodsView.classList.remove('is-active');
+        if (detailsView) detailsView.classList.add('is-active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openProcessingOverlay() {
+        if (processingOverlay) processingOverlay.classList.add('show');
+    }
+
+    function closeProcessingOverlay() {
+        if (processingOverlay) processingOverlay.classList.remove('show');
+    }
+
+    function openCardOverlay() {
+        if (cardOverlay) cardOverlay.classList.add('show');
+    }
+
+    function closeCardOverlay() {
+        if (cardOverlay) cardOverlay.classList.remove('show');
+    }
+
+    function updateSelectedUIByCode(code) {
+        const meta = getMethodMeta(code);
+
+        state.selectedMethod = meta.code || code;
+        state.selectedLabel = meta.label || code;
+        state.selectedDesc = meta.description || 'Selected payment method';
+        state.selectedBadge = meta.badge || '?';
+        state.selectedBrandColor = meta.brand_color || '#444444';
+        state.selectedProcessingTitle = meta.processing_title || 'Your payment is processing';
+        state.selectedProcessingMessage = meta.processing_message || 'Thank you for your patience.';
+        state.selectedSuccessHint = meta.success_hint || 'Payment completed';
+
+        methodOptions.forEach(option => {
+            const optionCode = option.dataset.methodCode || '';
+            const radio = option.querySelector('.method-radio');
+
+            if (optionCode === state.selectedMethod) {
+                option.classList.add('is-selected');
+                if (radio) radio.classList.add('is-selected');
+            } else {
+                option.classList.remove('is-selected');
+                if (radio) radio.classList.remove('is-selected');
+            }
+        });
+
+        if (selectedMethodBadge) {
+            selectedMethodBadge.textContent = state.selectedBadge;
+            selectedMethodBadge.style.color = state.selectedBrandColor;
+            selectedMethodBadge.style.borderColor = hexToRgba(state.selectedBrandColor, 0.25);
+        }
+
+        if (selectedMethodLabel) {
+            selectedMethodLabel.textContent = state.selectedLabel;
+        }
+
+        if (selectedMethodDesc) {
+            selectedMethodDesc.textContent = state.selectedDesc;
+        }
+
+        if (selectedMethodHint) {
+            selectedMethodHint.textContent = state.selectedSuccessHint;
         }
     }
 
-    function updateSelectedUI(button) {
-        methodButtons.forEach(btn => btn.classList.remove('selected'));
-        button.classList.add('selected');
+    function showProcessing(methodCode) {
+        const meta = getMethodMeta(methodCode);
 
-        state.selectedMethod = button.dataset.methodCode || 'gcash';
+        if (processingTitleEl) {
+            processingTitleEl.textContent = meta.processing_title || state.selectedProcessingTitle || 'Your payment is processing';
+        }
 
-        const fallback = methodMeta(state.selectedMethod);
+        if (processingMessageEl) {
+            processingMessageEl.textContent = meta.processing_message || state.selectedProcessingMessage || 'Thank you for your patience.';
+        }
 
-        state.selectedLabel = button.dataset.methodLabel || fallback.label;
-        state.selectedDesc = button.dataset.methodDesc || fallback.desc;
-        state.selectedBadge = button.dataset.methodBadge || fallback.badge;
-        state.selectedBrandColor = button.dataset.methodBrandColor || fallback.brandColor;
-        state.selectedProcessingTitle = button.dataset.processingTitle || fallback.processingTitle;
-        state.selectedProcessingMessage = button.dataset.processingMessage || fallback.processingMessage;
-        state.selectedSuccessHint = button.dataset.successHint || fallback.successHint;
-
-        detailMethodLogo.textContent = state.selectedBadge;
-        detailMethodLogo.className = 'payment-logo ' + fallback.logoClass;
-        detailMethodLogo.style.color = state.selectedBrandColor;
-
-        detailMethodLabel.textContent = state.selectedLabel;
-        detailMethodDesc.textContent = state.selectedDesc || 'Selected payment method';
-        detailMethodHint.textContent = state.selectedSuccessHint || 'Selected payment method';
+        openProcessingOverlay();
     }
 
-    methodButtons.forEach(button => {
-        button.addEventListener('click', () => updateSelectedUI(button));
-        if (button.classList.contains('selected')) {
-            updateSelectedUI(button);
-        }
+    methodOptions.forEach(option => {
+        option.addEventListener('click', () => {
+            const code = option.dataset.methodCode || 'gcash';
+            updateSelectedUIByCode(code);
+        });
     });
 
     btnConfirmMethod?.addEventListener('click', () => {
-        sectionMethod.classList.remove('active');
-        sectionDetails.classList.add('active');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        openDetailsView();
     });
 
-    btnChangeMethod?.addEventListener('click', () => {
-        sectionDetails.classList.remove('active');
-        sectionMethod.classList.add('active');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-
-    btnPayLater?.addEventListener('click', () => {
-        window.location.href = state.cancelUrl;
+    btnOpenMethods?.addEventListener('click', () => {
+        openMethodsView();
     });
 
     btnPayNow?.addEventListener('click', async () => {
-    if (state.checkoutType === 'seller_membership') {
-        if (state.selectedMethod === 'card') {
-            cardOverlay.classList.add('show');
+        if (state.checkoutType === 'seller_membership') {
+            if (state.selectedMethod === 'card') {
+                openCardOverlay();
+                return;
+            }
+
+            await redirectToSellerMembershipCheckout();
             return;
         }
 
-        await redirectToSellerMembershipCheckout();
-        return;
-    }
-
-    if (state.selectedMethod === 'card') {
-        cardOverlay.classList.add('show');
-        return;
-    }
-
-    showProcessing(state.selectedMethod);
-    await delay(1800);
-    await markPaymentPaid();
-});
-
-    closeCardOverlay?.addEventListener('click', () => {
-        cardOverlay.classList.remove('show');
-    });
-
-    btnCardPayNow?.addEventListener('click', async () => {
-    const cardName = document.getElementById('cardName').value.trim();
-    const cardNumber = document.getElementById('cardNumber').value.trim();
-    const cardExpiry = document.getElementById('cardExpiry').value.trim();
-    const cardCvc = document.getElementById('cardCvc').value.trim();
-
-    if (!cardName || !cardNumber || !cardExpiry || !cardCvc) {
-        alert('Please complete the card details first.');
-        return;
-    }
-
-    cardOverlay.classList.remove('show');
-
-    if (state.checkoutType === 'seller_membership') {
-        await redirectToSellerMembershipCheckout();
-        return;
-    }
-
-    showProcessing('card');
-    await delay(1800);
-    await markPaymentPaid();
-});
-
-    btnGoToOrders?.addEventListener('click', () => {
-        window.location.href = state.successRedirectUrl;
-    });
-
-    function showProcessing(methodCode) {
-        const meta = methodMeta(methodCode);
-
-        processingTitle.textContent = state.selectedProcessingTitle || meta.processingTitle;
-        processingText.textContent = state.selectedProcessingMessage || meta.processingMessage;
-
-        processingBadge.textContent = state.selectedBadge || meta.badge;
-        processingBadge.style.color = state.selectedBrandColor || meta.brandColor;
-        processingBadge.style.borderColor = hexToRgba(state.selectedBrandColor || meta.brandColor, 0.22);
-
-        if (methodCode === 'gcash' || methodCode === 'maya' || methodCode === 'paypal') {
-            walletInstructionBox.classList.remove('hidden');
-            walletInstructionTitle.textContent = meta.instructionTitle;
-            walletInstructionText.textContent = meta.instructionText;
-        } else {
-            walletInstructionBox.classList.add('hidden');
-        }
-
-        processingOverlay.classList.add('show');
-    }
-
-    function showSuccess() {
-        successMethodText.textContent = state.selectedLabel;
-        processingOverlay.classList.remove('show');
-        successOverlay.classList.add('show');
-    }
-
-async function redirectToSellerMembershipCheckout() {
-    try {
-        if (!state.createSessionUrl) {
-            alert('Checkout session URL is missing.');
+        if (state.selectedMethod === 'card') {
+            openCardOverlay();
             return;
         }
 
         showProcessing(state.selectedMethod);
+        await delay(1800);
+        await markPaymentPaid();
+    });
 
-        const response = await fetch(state.createSessionUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': state.csrfHash
-            },
-            body: JSON.stringify({
-                payment_method: state.selectedMethod,
-                checkout_type: state.checkoutType,
-                [state.csrfTokenName]: state.csrfHash
-            })
-        });
+    btnCloseCardOverlay?.addEventListener('click', () => {
+        closeCardOverlay();
+    });
 
-        const rawText = await response.text();
-        let data = null;
+    btnCardPayNow?.addEventListener('click', async () => {
+        const cardName = document.getElementById('cardName')?.value.trim() || '';
+        const cardNumber = document.getElementById('cardNumber')?.value.trim() || '';
+        const cardExpiry = document.getElementById('cardExpiry')?.value.trim() || '';
+        const cardCvc = document.getElementById('cardCvc')?.value.trim() || '';
 
+        if (!cardName || !cardNumber || !cardExpiry || !cardCvc) {
+            alert('Please complete the card details first.');
+            return;
+        }
+
+        closeCardOverlay();
+
+        if (state.checkoutType === 'seller_membership') {
+            await redirectToSellerMembershipCheckout();
+            return;
+        }
+
+        showProcessing('card');
+        await delay(1800);
+        await markPaymentPaid();
+    });
+
+    async function redirectToSellerMembershipCheckout() {
         try {
-            data = JSON.parse(rawText);
-        } catch (e) {
-            processingOverlay.classList.remove('show');
-            console.error('Non-JSON checkout response:', rawText);
-            alert('Checkout request failed. Server did not return JSON.');
-            return;
-        }
+            if (!state.createSessionUrl) {
+                alert('Checkout session URL is missing.');
+                return;
+            }
 
-        if (data && data.csrfHash) {
-            state.csrfHash = data.csrfHash;
-        }
+            showProcessing(state.selectedMethod);
 
-        if (!response.ok || !data.success || !data.data?.checkout_url) {
-            processingOverlay.classList.remove('show');
-            alert(data.message || 'Unable to create checkout session.');
-            return;
-        }
+            const response = await fetch(state.createSessionUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': state.csrfHash
+                },
+                body: JSON.stringify({
+                    payment_method: state.selectedMethod,
+                    checkout_type: state.checkoutType,
+                    [state.csrfTokenName]: state.csrfHash
+                })
+            });
 
-        window.location.href = data.data.checkout_url;
-    } catch (error) {
-        processingOverlay.classList.remove('show');
-        console.error('Checkout connection error:', error);
-        alert('Unable to connect to payment checkout.');
+            const rawText = await response.text();
+            let data = null;
+
+            try {
+                data = JSON.parse(rawText);
+            } catch (e) {
+                closeProcessingOverlay();
+                console.error('Non-JSON checkout response:', rawText);
+                alert('Checkout request failed. Server did not return JSON.');
+                return;
+            }
+
+            if (data && data.csrfHash) {
+                state.csrfHash = data.csrfHash;
+            }
+
+            if (!response.ok || !data.success || !data.data?.checkout_url) {
+                closeProcessingOverlay();
+                alert(data.message || 'Unable to create checkout session.');
+                return;
+            }
+
+            window.location.href = data.data.checkout_url;
+        } catch (error) {
+            closeProcessingOverlay();
+            console.error('Checkout connection error:', error);
+            alert('Unable to connect to payment checkout.');
+        }
     }
-}
 
     async function markPaymentPaid() {
         try {
@@ -321,14 +291,15 @@ async function redirectToSellerMembershipCheckout() {
             }
 
             if (!response.ok || !data.success) {
-                processingOverlay.classList.remove('show');
+                closeProcessingOverlay();
                 alert(data.message || 'Payment could not be completed.');
                 return;
             }
 
-            showSuccess();
+            window.location.href = data.redirect_url || state.successRedirectUrl;
         } catch (error) {
-            processingOverlay.classList.remove('show');
+            closeProcessingOverlay();
+            console.error('Payment error:', error);
             alert('Something went wrong while processing payment.');
         }
     }
@@ -339,6 +310,7 @@ async function redirectToSellerMembershipCheckout() {
 
     function hexToRgba(hex, alpha) {
         if (!hex || typeof hex !== 'string') return 'rgba(0,0,0,' + alpha + ')';
+
         let clean = hex.replace('#', '').trim();
 
         if (clean.length === 3) {
@@ -354,5 +326,7 @@ async function redirectToSellerMembershipCheckout() {
 
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
+
+    updateSelectedUIByCode(state.selectedMethod || 'gcash');
 })();
 </script>
