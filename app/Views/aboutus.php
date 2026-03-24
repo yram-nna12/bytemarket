@@ -23,7 +23,8 @@ body {
 
 /* HERO */
 .hero {
-    padding: 80px 20px;
+    padding: 100px 100px;
+    margin-top: 80px;
     text-align: center;
     background: linear-gradient(180deg, #111827 0%, #020617 100%);
 }
@@ -179,15 +180,13 @@ body {
 <section class="hero">
     <h1>Your <span>marketplace</span> for digital goods.</h1>
     <p>
-        At Byte Market, we're revolutionizing the way you access digital products.
-        Whether you're looking for eBooks, software, tutorials, or digital art,
-        Byte Market offers a fast, secure, and straightforward platform.
+        At Byte Market, we're revolutionizing the way you access digital products. Whether you're looking for eBooks, software, tutorials, or digital art, Byte Market offers a fast, secure, and straightforward platform to discover and download a growing collection of digital goods. We’re focused on providing a seamless experience, ensuring that you get instant access to high-quality products, anytime and anywhere.
     </p>
 </section>
 
 <!-- WHAT WE OFFER -->
 <section class="offer">
-    <h2>What We Offer</h2>
+    <h2>What We Offer<span>Offer</span></h2>
 
     <div class="offer-cards">
         <div class="offer-card blue">
@@ -207,8 +206,7 @@ body {
 <!-- MISSION -->
 <section class="mission">
     <p>
-        Our mission is to create the most reliable, fast, and secure platform for digital goods.
-        We aim to empower buyers and sellers with seamless transactions and instant delivery.
+        Our mission is to create the most reliable, fast, and secure platform for digital goods. By working directly with creators and sellers, we ensure that our marketplace is filled with a diverse range of high-quality, ready-to-use products. We’re here to serve customers who value convenience, speed, and quality, making your digital purchasing experience simple and enjoyable.
     </p>
 </section>
 
@@ -219,31 +217,31 @@ body {
     <div class="why-grid">
 
         <div class="why-item">
-            <img src="<?= base_url('aboutusassets/Secure Payment.png') ?>">
+            <img src="<?= base_url('public/uploads/boutusassets/SecurePayment.png') ?>">
             <h3>Secure Payments</h3>
             <p>Enjoy safe transactions with trusted systems</p>
         </div>
 
         <div class="why-item">
-            <img src="<?= base_url('aboutusassets/Vast Product.png') ?>">
+            <img src="<?= base_url('public/uploads/aboutusassets/VastProduct.png') ?>">
             <h3>Vast Product Range</h3>
             <p>Explore a wide variety of digital products</p>
         </div>
 
         <div class="why-item">
-            <img src="<?= base_url('aboutusassets/Support.png') ?>">
+            <img src="<?= base_url('public/uploads/aboutusassets/Support.png') ?>">
             <h3>24/7 Support</h3>
             <p>Our support team is always ready to help</p>
         </div>
 
         <div class="why-item">
-            <img src="<?= base_url('aboutusassets/Instant Access.png') ?>">
+            <img src="<?= base_url('public/uploads/aboutusassets/InstantAccess.png') ?>">
             <h3>Instant Access</h3>
             <p>Get your products immediately after purchase</p>
         </div>
 
         <div class="why-item">
-            <img src="<?= base_url('aboutusassets/easy.png') ?>">
+            <img src="<?= base_url('public/uploads/aboutusassets/easy.png') ?>">
             <h3>Easy to Use</h3>
             <p>Simple and user-friendly experience</p>
         </div>
@@ -253,13 +251,13 @@ body {
 
 <!-- CTA -->
 <section class="cta">
-    <img src="<?= base_url('aboutusassets/white logo.png') ?>">
+    <img src="<?= base_url('public/uploads/aboutusassets/whitelogo.png') ?>">
 
     <h2>Join the <span>Byte Market</span> Community</h2>
 
     <p>
-        Get started today. Discover digital products in seconds and
-        enjoy seamless access.
+        Get started with Byte Market today. 
+Sign up to explore, purchase, and download your favorite digital products in seconds. We're here to simplify the way you shop for digital goods.
     </p>
 
     <button onclick="window.location.href='<?= base_url('home') ?>'">

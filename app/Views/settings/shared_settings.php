@@ -830,12 +830,10 @@ if (!is_array($flashErrors)) {
             <?php endif; ?>
         </div>
     </div>
-
-    <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
-        <?= $this->include('footer') ?>
-    <?php endif; ?>
 </div>
-
+ <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
+        <?= $this->include('footer') ?>
+<?php endif; ?>
 <?php if ($isSeller && $isMembershipActive): ?>
     <div class="overlay" id="cancelMembershipOverlay">
         <div class="modal-box">
@@ -992,7 +990,7 @@ if (!is_array($flashErrors)) {
     </div>
 </div>
 <?php endif; ?>
-
+<?= $this->include('footer') ?>
 <script>
 (() => {
     const radioGroups = document.querySelectorAll('input[type="radio"][name="payment_method"], input[type="radio"][name="cashout_method"]');
@@ -1210,6 +1208,8 @@ if (!is_array($flashErrors)) {
     });
 })();
 </script>
-
+ <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
+        <?= $this->include('footer') ?>
+    <?php endif; ?>
 </body>
 </html>
