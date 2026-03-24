@@ -830,6 +830,10 @@ if (!is_array($flashErrors)) {
             <?php endif; ?>
         </div>
     </div>
+
+    <?php if (is_file(APPPATH . 'Views/footer.php')): ?>
+        <?= $this->include('footer') ?>
+    <?php endif; ?>
 </div>
 
 <?php if ($isSeller && $isMembershipActive): ?>
@@ -1206,8 +1210,6 @@ if (!is_array($flashErrors)) {
     });
 })();
 </script>
-
-<?= $this->include('footer') ?>
 
 </body>
 </html>

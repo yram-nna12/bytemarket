@@ -148,37 +148,35 @@
         }
 
         .form-options {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            font-size: 14px;
-        }
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 14px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
 
         .remember-me {
-            display: flex;
-            align-items: stretch;
-            gap: 8px;
-            flex-wrap: nowrap;
-            flex-direction: row;
-            justify-content: center;
-            color: #666;
-            cursor: pointer;
-        }
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #666;
+    cursor: pointer;
+    white-space: nowrap;
+}
 
-        .remember-me input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            cursor: pointer;
-            display: flex;
-            align-items: stretch;
-            gap: 8px;
-            flex-wrap: nowrap;
-            flex-direction: row;
-            justify-content: center;
-            color: #666;
-            cursor: pointer;
-        }
+.remember-me input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: pointer;
+    flex: 0 0 18px;
+}
+
+.remember-me span {
+    line-height: 1;
+}
 
         .forgot-password {
             color: #667eea;
@@ -379,10 +377,10 @@
 
             <!-- Form Options -->
             <div class="form-options">
-                <label class="remember-me">
-                    <input type="checkbox" name="remember_me" id="remember_me">
-                    Remember me
-                </label>
+                <label class="remember-me" for="remember_me">
+    <input type="checkbox" name="remember_me" id="remember_me">
+    <span>Remember me</span>
+</label>
                 <a href="<?= base_url('auth/forgot-password') ?>" class="forgot-password">
                     Forgot Password?
                 </a>
