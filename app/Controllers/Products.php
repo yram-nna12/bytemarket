@@ -293,8 +293,11 @@ class Products extends BaseController
 
         if (!empty($thumbnailFiles)) {
             $thumbnailDir = FCPATH . 'uploads/product-thumbnails/';
-            if (!is_dir($thumbnailDir)) {
-                @mkdir($thumbnailDir, 0755, true);
+            if (!is_dir($thumbnailDir) && !mkdir($thumbnailDir, 0755, true)) {
+                log_message('error', 'Failed to create thumbnail directory: ' . $thumbnailDir);
+                return redirect()->back()
+                    ->withInput()
+                    ->with('error', 'Server error: could not create upload directory.');
             }
 
             foreach ($thumbnailFiles as $thumbnail) {
@@ -340,8 +343,11 @@ class Products extends BaseController
 
             if (!empty($productFiles)) {
                 $productFileDir = FCPATH . 'uploads/product-files/';
-                if (!is_dir($productFileDir)) {
-                    @mkdir($productFileDir, 0755, true);
+                if (!is_dir($productFileDir) && !mkdir($productFileDir, 0755, true)) {
+                    log_message('error', 'Failed to create product file directory: ' . $productFileDir);
+                    return redirect()->back()
+                        ->withInput()
+                        ->with('error', 'Server error: could not create upload directory.');
                 }
 
                 foreach ($productFiles as $productFile) {
@@ -626,8 +632,8 @@ class Products extends BaseController
                         continue;
                     }
 
-                    if (is_file($candidatePath)) {
-                        @unlink($candidatePath);
+                    if (is_file($candidatePath) && !unlink($candidatePath)) {
+                        log_message('warning', 'Failed to delete removed asset file: ' . $candidatePath);
                     }
                 }
             }
@@ -643,8 +649,11 @@ class Products extends BaseController
             }
 
             $thumbnailDir = FCPATH . 'uploads/product-thumbnails/';
-            if (!is_dir($thumbnailDir)) {
-                @mkdir($thumbnailDir, 0755, true);
+            if (!is_dir($thumbnailDir) && !mkdir($thumbnailDir, 0755, true)) {
+                log_message('error', 'Failed to create thumbnail directory: ' . $thumbnailDir);
+                return redirect()->back()
+                    ->withInput()
+                    ->with('error', 'Server error: could not create upload directory.');
             }
 
             foreach ($thumbnailFiles as $thumbnail) {
@@ -688,8 +697,11 @@ class Products extends BaseController
             }
 
             $assetFileDir = FCPATH . 'uploads/product-files/';
-            if (!is_dir($assetFileDir)) {
-                @mkdir($assetFileDir, 0755, true);
+            if (!is_dir($assetFileDir) && !mkdir($assetFileDir, 0755, true)) {
+                log_message('error', 'Failed to create asset file directory: ' . $assetFileDir);
+                return redirect()->back()
+                    ->withInput()
+                    ->with('error', 'Server error: could not create upload directory.');
             }
 
             foreach ($assetFiles as $assetFile) {
@@ -954,8 +966,8 @@ class Products extends BaseController
                 foreach ($candidatePaths as $relativePath) {
                     if ($relativePath !== '' && str_starts_with($relativePath, 'uploads/')) {
                         $absolutePath = FCPATH . $relativePath;
-                        if (is_file($absolutePath)) {
-                            @unlink($absolutePath);
+                        if (is_file($absolutePath) && !unlink($absolutePath)) {
+                            log_message('warning', 'Failed to delete product file during deletion: ' . $absolutePath);
                         }
                     }
                 }

@@ -39,6 +39,7 @@ class Cart extends BaseController
             $json = $this->request->getJSON(true);
             return is_array($json) ? $json : [];
         } catch (\Throwable $e) {
+            log_message('warning', 'Failed to parse request JSON: ' . $e->getMessage());
             return [];
         }
     }
@@ -46,13 +47,14 @@ class Cart extends BaseController
     private function markOrderAsCompleted(int $orderId, int $userId): void
     {
         if ($orderId <= 0 || $userId <= 0) {
+            log_message('warning', 'markOrderAsCompleted called with invalid IDs: orderId=' . $orderId . ', userId=' . $userId);
             return;
         }
 
         $now = date('Y-m-d H:i:s');
         $db = \Config\Database::connect();
 
-        $db->table('orders')
+        $orderUpdated = $db->table('orders')
             ->where('order_id', $orderId)
             ->where('user_id', $userId)
             ->update([
@@ -61,9 +63,13 @@ class Cart extends BaseController
                 'updated_at'     => $now,
             ]);
 
+        if (!$orderUpdated) {
+            log_message('error', 'Failed to mark order as completed: orderId=' . $orderId . ', userId=' . $userId);
+        }
+
         // order_items.item_status enum does not support "completed".
         // Use "delivered" as the completed-equivalent value for purchased digital items.
-        $db->table('order_items')
+        $itemsUpdated = $db->table('order_items')
             ->where('order_id', $orderId)
             ->groupStart()
                 ->where('item_status', '')
@@ -77,6 +83,10 @@ class Cart extends BaseController
                 'item_status' => 'delivered',
                 'updated_at'  => $now,
             ]);
+
+        if (!$itemsUpdated) {
+            log_message('error', 'Failed to update order items to delivered: orderId=' . $orderId);
+        }
     }
 
     // ----------------------------------------------------------------

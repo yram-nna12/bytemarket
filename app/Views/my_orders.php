@@ -747,7 +747,7 @@
                 }
             });
         } catch (error) {
-            // Ignore storage issues.
+            console.warn('Failed to load seen toast IDs from sessionStorage:', error);
         }
     }
 
@@ -755,7 +755,7 @@
         try {
             window.sessionStorage.setItem(seenToastStorageKey, JSON.stringify(Array.from(seenToastIds)));
         } catch (error) {
-            // Ignore storage issues.
+            console.warn('Failed to persist seen toast IDs to sessionStorage:', error);
         }
     }
 
@@ -843,7 +843,7 @@
 
             persistSeenToastIds();
         } catch (error) {
-            // Silent failure for polling.
+            console.error('Refund result polling failed:', error);
         }
     }
 

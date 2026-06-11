@@ -757,7 +757,9 @@
                     }).toString()
                 })
                 .then(parseJsonResponse)
-                .catch(() => {});
+                .catch((error) => {
+                    console.error('Failed to update cart selection:', error);
+                });
             });
         });
 

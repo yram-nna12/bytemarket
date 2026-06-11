@@ -1294,6 +1294,7 @@ function updateRefundTracker(details) {
                     credentials: 'same-origin'
                 });
             } catch (error) {
+                console.error('Failed to mark notification as read:', error);
             }
 
             item.classList.remove('unread');

@@ -278,7 +278,9 @@
         window.addEventListener('pageshow', scheduleApply);
 
         if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(scheduleApply).catch(function () {});
+            document.fonts.ready.then(scheduleApply).catch(function (error) {
+                console.warn('Font readiness check failed:', error);
+            });
         }
 
         scheduleApply();

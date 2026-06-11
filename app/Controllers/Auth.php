@@ -458,8 +458,13 @@ if ($email === 'admin@bytemarket.com' && $password === 'admin123') {
         $file = $this->request->getFile('profile_image');
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $uploadDir = FCPATH . 'uploads/profiles/';
-            if (!is_dir($uploadDir)) {
-                @mkdir($uploadDir, 0755, true);
+            if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
+                log_message('error', 'Failed to create profile upload directory: ' . $uploadDir);
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Server error: could not create upload directory.',
+                    'csrfHash' => csrf_hash(),
+                ])->setStatusCode(500);
             }
 
             $newName = $file->getRandomName();
