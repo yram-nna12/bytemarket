@@ -2,20 +2,20 @@
 
 namespace App\Controllers;
 
+use App\Helpers\AuthHelper;
+use App\Helpers\OrderStatusHelper;
+use App\Helpers\PathHelper;
+
 class Orders extends BaseController
 {
     public function index(): \CodeIgniter\HTTP\ResponseInterface|string
     {
-        if (!session()->get('isLoggedIn')) {
-            return redirect()->to('/auth/login');
+        $guard = AuthHelper::ensureSellerAccess();
+        if ($guard !== null) {
+            return $guard;
         }
 
-        $role = strtolower(trim((string) (session()->get('role') ?? 'buyer')));
-        if ($role !== 'seller') {
-            return redirect()->to('/home')->with('error', 'Access denied. Seller account required.');
-        }
-
-        $userId = (int) (session()->get('userId') ?? 0);
+        $userId = AuthHelper::currentUserId();
         if ($userId <= 0) {
             return redirect()->to('/auth/login');
         }
@@ -44,27 +44,7 @@ class Orders extends BaseController
             $orderStatus = strtolower(trim((string) ($row['order_status'] ?? '')));
             $paymentStatus = strtolower(trim((string) ($row['payment_status'] ?? '')));
 
-            $completedStates = ['completed', 'paid', 'pail', 'success', 'succeeded'];
-            $pendingStates = ['pending', 'unpaid', 'processing'];
-            $refundedStates = ['refunded', 'refund'];
-
-            $normalizedStates = [$itemStatus, $orderStatus, $paymentStatus];
-            $rawStatus = 'pending';
-            foreach ($normalizedStates as $state) {
-                if (in_array($state, $refundedStates, true)) {
-                    $rawStatus = 'refunded';
-                    break;
-                }
-
-                if (in_array($state, $completedStates, true)) {
-                    $rawStatus = 'completed';
-                    break;
-                }
-
-                if (in_array($state, $pendingStates, true)) {
-                    $rawStatus = 'pending';
-                }
-            }
+            $rawStatus = OrderStatusHelper::resolveBucket($itemStatus, $orderStatus, $paymentStatus);
 
             if ($filter !== 'all' && $filter !== $rawStatus) {
                 continue;
@@ -190,18 +170,7 @@ class Orders extends BaseController
                     if ($productId > 0) {
                         $product = $productModel->find($productId);
                         if ($product) {
-                            // preview_path may be a JSON array of paths; use the last (newest) thumbnail
-                            if (!empty($product['preview_path'])) {
-                                $raw = (string) $product['preview_path'];
-                                $decoded = json_decode($raw, true);
-                                if (is_array($decoded) && !empty($decoded)) {
-                                    // Use last element (newest thumbnail)
-                                    $raw = (string) end($decoded);
-                                }
-                                // Strip JSON escape artifacts
-                                $raw = str_replace('\\/', '/', $raw);
-                                $productImage = base_url(ltrim($raw, '/'));
-                            }
+                            $productImage = PathHelper::resolvePreviewThumbnail((string) ($product['preview_path'] ?? ''));
 
                             // redirect_url for link-type products
                             $productRedirectUrl = trim((string) ($product['redirect_url'] ?? ''));
@@ -863,16 +832,12 @@ class Orders extends BaseController
      */
     public function showRefundProcess(int $refundId = 0): string|\CodeIgniter\HTTP\RedirectResponse
     {
-        if (!session()->get('isLoggedIn')) {
-            return redirect()->to('/auth/login');
+        $guard = AuthHelper::ensureSellerAccess();
+        if ($guard !== null) {
+            return $guard;
         }
 
-        $role = strtolower(trim((string) (session()->get('role') ?? '')));
-        if ($role !== 'seller') {
-            return redirect()->to('/home')->with('error', 'Access denied. Seller account required.');
-        }
-
-        $sellerId = (int) (session()->get('userId') ?? 0);
+        $sellerId = AuthHelper::currentUserId();
         if ($sellerId <= 0 || $refundId <= 0) {
             return redirect()->to('/orders')->with('error', 'Invalid refund request.');
         }
@@ -901,19 +866,7 @@ class Orders extends BaseController
                 return redirect()->to('/orders')->with('error', 'This refund has not been approved.');
             }
 
-            // Resolve thumbnail.
-            $raw = trim((string) ($row['preview_path'] ?? ''));
-            if ($raw !== '') {
-                $decoded = json_decode($raw, true);
-                if (is_array($decoded) && !empty($decoded)) {
-                    $last = end($decoded);
-                    $raw = is_string($last) ? $last : '';
-                }
-                $raw = str_replace('\\/', '/', $raw);
-            }
-            $thumbnailUrl = ($raw !== '' && !preg_match('/^https?:\/\//i', $raw))
-                ? base_url(ltrim($raw, '/'))
-                : $raw;
+            $thumbnailUrl = PathHelper::resolvePreviewThumbnail((string) ($row['preview_path'] ?? ''));
 
             return view('seller_refund_process', [
                 'refund'       => $row,
@@ -932,16 +885,12 @@ class Orders extends BaseController
      */
     public function submitRefundProcess(int $refundId = 0): \CodeIgniter\HTTP\RedirectResponse
     {
-        if (!session()->get('isLoggedIn')) {
-            return redirect()->to('/auth/login');
+        $guard = AuthHelper::ensureSellerAccess();
+        if ($guard !== null) {
+            return $guard;
         }
 
-        $role = strtolower(trim((string) (session()->get('role') ?? '')));
-        if ($role !== 'seller') {
-            return redirect()->to('/home')->with('error', 'Access denied. Seller account required.');
-        }
-
-        $sellerId = (int) (session()->get('userId') ?? 0);
+        $sellerId = AuthHelper::currentUserId();
         if ($sellerId <= 0 || $refundId <= 0) {
             return redirect()->to('/orders')->with('error', 'Invalid refund request.');
         }

@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Helpers\AuthHelper;
 use App\Models\CartModel;
 use App\Models\ProductModel;
 
@@ -25,7 +26,7 @@ class Cart extends BaseController
 
     private function currentUserId(): int
     {
-        return (int) session()->get('userId');
+        return AuthHelper::currentUserId();
     }
 
     private function getRequestJsonArray(): array

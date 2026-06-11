@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Helpers\PathHelper;
 use App\Models\NotificationModel;
 
 class Notifications extends BaseController
@@ -413,27 +414,7 @@ class Notifications extends BaseController
 
     private function resolveThumbnailUrl(string $previewPath): string
     {
-        $raw = trim($previewPath);
-        if ($raw === '') {
-            return '';
-        }
-
-        $decoded = json_decode($raw, true);
-        if (is_array($decoded) && !empty($decoded)) {
-            $last = end($decoded);
-            $raw = is_string($last) ? $last : '';
-        }
-
-        $raw = str_replace('\\/', '/', trim($raw));
-        if ($raw === '') {
-            return '';
-        }
-
-        if (preg_match('/^https?:\/\//i', $raw)) {
-            return $raw;
-        }
-
-        return base_url(ltrim($raw, '/'));
+        return PathHelper::resolvePreviewThumbnail($previewPath);
     }
 
     private function formatTimeAgo(string $datetime): string
