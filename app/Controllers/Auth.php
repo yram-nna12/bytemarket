@@ -60,9 +60,7 @@ class Auth extends BaseController
      */
     public function signup()
     {
-        // Immediate error logging for debugging
         log_message('debug', '=== SIGNUP REQUEST START ===');
-        log_message('debug', 'POST data: ' . json_encode($this->request->getPost()));
 
         // Get POST data
         $data = [
@@ -563,14 +561,28 @@ if ($email === 'admin@bytemarket.com' && $password === 'admin123') {
      */
     public function checkEmail()
     {
-        $email = $this->request->getGet('email');
+        $email = trim((string) ($this->request->getGet('email') ?? ''));
 
-        if (empty($email)) {
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return $this->response->setJSON([
                 'available' => false,
-                'message' => 'Email is required'
+                'message' => 'A valid email is required'
             ]);
         }
+
+        $cache = \Config\Services::cache();
+        $ip = $this->request->getIPAddress();
+        $rateLimitKey = 'check_email_' . md5($ip);
+        $attempts = (int) ($cache->get($rateLimitKey) ?? 0);
+
+        if ($attempts >= 20) {
+            return $this->response->setJSON([
+                'available' => false,
+                'message' => 'Too many requests. Please try again later.'
+            ])->setStatusCode(429);
+        }
+
+        $cache->save($rateLimitKey, $attempts + 1, 60);
 
         $exists = $this->authModel->emailExists($email);
 

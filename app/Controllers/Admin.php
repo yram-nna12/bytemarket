@@ -249,6 +249,14 @@ class Admin extends BaseController
         $email = trim((string) $this->request->getPost('email'));
         $password = trim((string) $this->request->getPost('password'));
 
+        if ($fullName === '' || $email === '') {
+            return redirect()->back()->withInput()->with('error', 'Full name and email are required.');
+        }
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->withInput()->with('error', 'Invalid email address.');
+        }
+
         $updateData = [
             'full_name' => $fullName,
             'email' => $email,
@@ -256,7 +264,10 @@ class Admin extends BaseController
         ];
 
         if ($password !== '') {
-            $updateData['password'] = password_hash($password, PASSWORD_DEFAULT);
+            if (strlen($password) < 8) {
+                return redirect()->back()->withInput()->with('error', 'Password must be at least 8 characters.');
+            }
+            $updateData['password'] = password_hash($password, PASSWORD_ARGON2ID);
         }
 
         $db->table('users')

@@ -26,14 +26,14 @@ class Database extends Config
      */
     public array $default = [
     'DSN'          => '',
-    'hostname'     => 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com',
-    'username'     => '2md3osc6ohXZWYE.root',
-    'password'     => '8MgELVpbPWyde6Ct',
-    'database'     => 'test',
+    'hostname'     => env('database.default.hostname', 'localhost'),
+    'username'     => env('database.default.username', ''),
+    'password'     => env('database.default.password', ''),
+    'database'     => env('database.default.database', 'bytemarket'),
     'DBDriver'     => 'MySQLi',
     'DBPrefix'     => '',
     'pConnect'     => false,
-    'DBDebug'      => true,
+    'DBDebug'      => (ENVIRONMENT !== 'production'),
     'charset'      => 'utf8mb4',
     'DBCollat'     => 'utf8mb4_general_ci',
     'swapPre'      => '',
@@ -44,7 +44,7 @@ class Database extends Config
     'compress'     => false,
     'strictOn'     => false,
     'failover'     => [],
-    'port'         => 4000,
+    'port'         => (int) env('database.default.port', 4000),
     'numberNative' => false,
     'foundRows'    => false,
     'dateFormat'   => [
