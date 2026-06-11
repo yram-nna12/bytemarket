@@ -43,8 +43,8 @@ class Filters extends BaseFilters
         'before' => [
             'csrf' => [
                 'except' => [
-                    'api/*',
-                    'payment/*',
+                    'payment/seller-subscription/mark-paid',
+                    'payment/digital-product/mark-paid',
                 ]
             ],
         ],

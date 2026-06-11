@@ -22,7 +22,7 @@ $routes->post('admin/buyer-accounts/update/(:num)', 'Admin::updateBuyer/$1', ['f
 $routes->get('admin/products', 'Admin::products', ['filter' => 'auth:admin']);
 $routes->post('admin/products/category/save', 'Admin::saveCategory', ['filter' => 'auth:admin']);
 $routes->post('admin/products/subcategory/save', 'Admin::saveSubcategory', ['filter' => 'auth:admin']);
-$routes->get('admin/products/subcategory/delete/(:num)', 'Admin::deleteSubcategory/$1', ['filter' => 'auth:admin']);
+$routes->post('admin/products/subcategory/delete/(:num)', 'Admin::deleteSubcategory/$1', ['filter' => 'auth:admin']);
 
 $routes->get('admin/orders', 'Admin::orders', ['filter' => 'auth:admin']);
 
@@ -31,7 +31,7 @@ $routes->get('home', 'Home::index');
 $routes->get('home/search', 'Home::search');
 $routes->get('home/category/(:any)', 'Home::category/$1');
 $routes->get('home/product/(:any)', 'Home::product/$1');
-$routes->post('home/product/(:num)/feedback', 'Home::submitFeedback/$1');
+$routes->post('home/product/(:num)/feedback', 'Home::submitFeedback/$1', ['filter' => 'auth']);
 
 // Analytics routes (seller only)
 $routes->get('analytics', 'Analytics::index', ['filter' => 'auth:seller']);
@@ -59,11 +59,12 @@ $routes->get('wallet/preview/(:any)', 'Wallet::preview/$1', ['filter' => 'auth:s
 $routes->get('products', 'Products::index', ['filter' => 'auth:seller']);
 $routes->get('products/details/(:num)', 'Products::details/$1', ['filter' => 'auth:seller']);
 $routes->get('products/add', 'Products::add', ['filter' => 'auth:seller']);
-$routes->get('products/subcategories/(:num)', 'Products::subcategories/$1');
+$routes->get('products/subcategories/(:num)', 'Products::subcategories/$1', ['filter' => 'auth:seller']);
 $routes->post('products/save', 'Products::save', ['filter' => 'auth:seller']);
 $routes->get('products/edit/(:num)', 'Products::edit/$1', ['filter' => 'auth:seller']);
 $routes->post('products/update/(:num)', 'Products::update/$1', ['filter' => 'auth:seller']);
-$routes->get('products/delete/(:num)', 'Products::delete/$1', ['filter' => 'auth:seller']);
+// Deletion requires POST to prevent CSRF via link/image tags
+// $routes->get('products/delete/(:num)', 'Products::delete/$1', ['filter' => 'auth:seller']);
 
 // Dashboard
 $routes->get('dashboard', 'Home::dashboard', ['filter' => 'auth:seller']);
@@ -77,10 +78,10 @@ $routes->get('header/settings', 'Header::settings', ['filter' => 'auth']);
 $routes->get('header/faq', 'Header::faq');
 $routes->get('header/logout', 'Header::logout', ['filter' => 'auth']);
 
-// Header demo page
-$routes->get('header-demo', function() {
-    return view('header-demo');
-});
+// Header demo page (disabled in production)
+// $routes->get('header-demo', function() {
+//     return view('header-demo');
+// });
 
 // Authentication routes
 $routes->group('auth', function($routes) {
@@ -104,8 +105,8 @@ $routes->group('auth', ['filter' => 'auth'], function($routes) {
 // Email availability check (AJAX)
 $routes->get('auth/check-email', 'Auth::checkEmail');
 
-// Test endpoint
-$routes->get('auth/test', 'Auth::test');
+// Test endpoint (disabled in production — use only in development via .env CI_ENVIRONMENT)
+// $routes->get('auth/test', 'Auth::test');
 
 // Legacy route redirects for backward compatibility
 $routes->get('registration', 'Auth::signupForm');
@@ -194,8 +195,6 @@ $routes->get('orders/refund/process/(:num)', 'Orders::showRefundProcess/$1', ['f
 $routes->post('orders/refund/process/(:num)', 'Orders::submitRefundProcess/$1', ['filter' => 'auth:seller']);
 
 // Setting routes
-$routes->get('settings', 'Settings::index');
 $routes->get('settings', 'Settings::index', ['filter' => 'auth']);
-$routes->get('header/settings', 'Settings::index', ['filter' => 'auth']);
 $routes->post('subscription/update_payment_method', 'Subscription::update_payment_method', ['filter' => 'auth']);
 $routes->get('subscription', 'Subscription::index', ['filter' => 'auth']);
