@@ -236,6 +236,7 @@ class Orders extends BaseController
             log_message('error', 'myOrders error: ' . $e->getMessage());
             $orders = [];
             $buyerDisplayName = session()->get('fullName') ?? 'Buyer';
+            session()->setFlashdata('error', 'Could not load your orders. Please try again later.');
         }
 
         return view('my_orders', [
@@ -760,7 +761,7 @@ class Orders extends BaseController
                 };
             }
         } catch (\Throwable $e) {
-            // Fallback to provided status on metadata read issues.
+            log_message('warning', 'Refund status normalization fallback: ' . $e->getMessage());
         }
 
         return $status;

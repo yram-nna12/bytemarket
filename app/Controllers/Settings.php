@@ -20,7 +20,9 @@ class Settings extends BaseController
         $settingsData = new UserSettingsData();
         $data = $settingsData->getByUserId($userId);
 
-        session()->set($data['session']);
+        if (!empty($data['session']) && is_array($data['session'])) {
+            session()->set($data['session']);
+        }
 
         return view('settings/shared_settings', $data);
     }

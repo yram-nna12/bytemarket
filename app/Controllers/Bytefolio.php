@@ -214,8 +214,10 @@ class Bytefolio extends BaseController
         $userId = (int) (session()->get('userId') ?? 0);
         $uploadDir = FCPATH . 'uploads/profiles/';
 
-        if (!is_dir($uploadDir)) {
-            @mkdir($uploadDir, 0755, true);
+        if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
+            log_message('error', 'Failed to create profile upload directory: ' . $uploadDir);
+            return redirect()->back()
+                ->with('error', 'Server error: could not create upload directory.');
         }
 
         $newName = 'user_' . $userId . '_' . time() . '.' . $file->getClientExtension();

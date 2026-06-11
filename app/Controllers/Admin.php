@@ -175,7 +175,7 @@ class Admin extends BaseController
             return redirect()->back()->withInput()->with('error', 'Invalid subscription status.');
         }
 
-        $db->table('users')
+        $updated = $db->table('users')
             ->where('id', $id)
             ->update([
                 'membership_label' => $membershipLabel,
@@ -183,6 +183,11 @@ class Admin extends BaseController
                 'subscription_end_date' => $subscriptionEndDate !== '' ? $subscriptionEndDate : null,
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
+
+        if (!$updated) {
+            log_message('error', 'Failed to update seller membership for user ID: ' . $id);
+            return redirect()->back()->withInput()->with('error', 'Failed to update seller membership. Please try again.');
+        }
 
         return redirect()->to('/admin/seller-accounts')->with('success', 'Seller membership updated successfully.');
     }
@@ -259,9 +264,14 @@ class Admin extends BaseController
             $updateData['password'] = password_hash($password, PASSWORD_DEFAULT);
         }
 
-        $db->table('users')
+        $updated = $db->table('users')
             ->where('id', $id)
             ->update($updateData);
+
+        if (!$updated) {
+            log_message('error', 'Failed to update buyer account for user ID: ' . $id);
+            return redirect()->back()->withInput()->with('error', 'Failed to update buyer account. Please try again.');
+        }
 
         return redirect()->to('/admin/buyer-accounts')->with('success', 'Buyer account updated successfully.');
     }
@@ -306,12 +316,17 @@ class Admin extends BaseController
         $existing = $categoryModel->where('name', $name)->first();
 
         if (!$existing) {
-            $categoryModel->insert([
+            $result = $categoryModel->insert([
                 'name' => $name,
                 'slug' => url_title($name, '-', true),
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
+
+            if ($result === false) {
+                log_message('error', 'Failed to insert category: ' . $name);
+                return redirect()->to('/admin/products')->with('error', 'Failed to save category. Please try again.');
+            }
         }
 
         return redirect()->to('/admin/products')->with('success', 'Category saved successfully.');
@@ -338,13 +353,18 @@ class Admin extends BaseController
             ->first();
 
         if (!$existing) {
-            $subcategoryModel->insert([
+            $result = $subcategoryModel->insert([
                 'category_id' => $categoryId,
                 'name' => $name,
                 'slug' => url_title($name, '-', true),
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
+
+            if ($result === false) {
+                log_message('error', 'Failed to insert subcategory: ' . $name . ' (category_id: ' . $categoryId . ')');
+                return redirect()->to('/admin/products')->with('error', 'Failed to save subcategory. Please try again.');
+            }
         }
 
         return redirect()->to('/admin/products')->with('success', 'Subcategory saved successfully.');
@@ -361,7 +381,12 @@ class Admin extends BaseController
         }
 
         $subcategoryModel = new SubcategoryModel();
-        $subcategoryModel->delete($id);
+        $deleted = $subcategoryModel->delete($id);
+
+        if (!$deleted) {
+            log_message('error', 'Failed to delete subcategory ID: ' . $id);
+            return redirect()->to('/admin/products')->with('error', 'Failed to delete subcategory. Please try again.');
+        }
 
         return redirect()->to('/admin/products')->with('success', 'Subcategory deleted successfully.');
     }
