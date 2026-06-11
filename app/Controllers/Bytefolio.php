@@ -2,20 +2,14 @@
 
 namespace App\Controllers;
 
+use App\Helpers\AuthHelper;
+use App\Helpers\PathHelper;
+
 class Bytefolio extends BaseController
 {
     private function ensureSellerAccess()
     {
-        if (!session()->get('isLoggedIn')) {
-            return redirect()->to('/auth/login');
-        }
-
-        $role = strtolower(trim((string) (session()->get('role') ?? 'buyer')));
-        if ($role !== 'seller') {
-            return redirect()->to('/home')->with('error', 'Access denied. Seller account required.');
-        }
-
-        return null;
+        return AuthHelper::ensureSellerAccess();
     }
 
     /**
@@ -106,20 +100,7 @@ class Bytefolio extends BaseController
 
     private function parsePathCollection(string $rawValue): array
     {
-        $rawValue = trim($rawValue);
-        if ($rawValue === '') {
-            return [];
-        }
-
-        $decoded = json_decode($rawValue, true);
-        if (is_array($decoded)) {
-            return array_values(array_filter(array_map(
-                static fn($value): string => trim((string) $value),
-                $decoded
-            )));
-        }
-
-        return [trim($rawValue)];
+        return PathHelper::parsePathCollection($rawValue);
     }
 
     /**

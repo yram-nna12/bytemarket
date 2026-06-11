@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Helpers\AuthHelper;
+use App\Helpers\OrderStatusHelper;
 use App\Models\OrderItemModel;
 use App\Models\OrderModel;
 use App\Models\AuthModel;
@@ -15,26 +17,10 @@ class Analytics extends BaseController
         $orderStatus = strtolower(trim((string) ($row['order_status'] ?? '')));
         $paymentStatus = strtolower(trim((string) ($row['payment_status'] ?? '')));
 
-        $refundLike = ['refunded', 'returned', 'cancelled'];
-        $completedLike = ['completed', 'delivered', 'paid', 'success', 'succeeded'];
+        $bucket = OrderStatusHelper::resolveBucket($itemStatus, $orderStatus, $paymentStatus);
 
-        if (
-            in_array($itemStatus, $refundLike, true)
-            || in_array($orderStatus, $refundLike, true)
-            || in_array($paymentStatus, $refundLike, true)
-        ) {
-            return 'refund';
-        }
-
-        if (
-            in_array($itemStatus, $completedLike, true)
-            || in_array($orderStatus, $completedLike, true)
-            || in_array($paymentStatus, $completedLike, true)
-        ) {
-            return 'completed';
-        }
-
-        return 'pending';
+        // Legacy callers expect 'refund' (not 'refunded') for the refund bucket.
+        return $bucket === 'refunded' ? 'refund' : $bucket;
     }
 
     private function getSellerOrderItemRows(int $sellerId): array
@@ -51,50 +37,22 @@ class Analytics extends BaseController
 
     private function isCancelledLikeStatus(string $status): bool
     {
-        return in_array($status, ['cancelled', 'returned', 'refunded'], true);
+        return OrderStatusHelper::isRefunded($status);
     }
 
     private function normalizeItemStatus(string $status): string
     {
-        $normalized = strtolower(trim($status));
-
-        if (in_array($normalized, ['completed', 'delivered', 'paid', 'success', 'succeeded'], true)) {
-            return 'completed';
-        }
-
-        if (in_array($normalized, ['processing', 'confirmed', 'shipped'], true)) {
-            return 'processing';
-        }
-
-        if (in_array($normalized, ['cancelled', 'returned', 'refunded'], true)) {
-            return 'cancelled';
-        }
-
-        return 'pending';
+        return OrderStatusHelper::normalize($status);
     }
 
     private function ensureSellerAccess(bool $forApi = false)
     {
-        if (!session()->get('isLoggedIn')) {
-            return $forApi
-                ? $this->response->setJSON(['error' => 'Unauthorized'], 401)
-                : redirect()->to('/auth/login');
-        }
-
-        $role = strtolower(trim((string) (session()->get('role') ?? 'buyer')));
-        $accountType = strtolower(trim((string) (session()->get('account_type') ?? 'buyer')));
-        if ($role !== 'seller' && $accountType !== 'seller') {
-            return $forApi
-                ? $this->response->setJSON(['error' => 'Seller access required'], 403)
-                : redirect()->to('/home')->with('error', 'Access denied. Seller account required.');
-        }
-
-        return null;
+        return AuthHelper::ensureSellerAccess($forApi);
     }
 
     private function currentSellerId(): int
     {
-        return (int) (session()->get('userId') ?? session()->get('user_id') ?? 0);
+        return AuthHelper::currentUserId();
     }
 
     private function getSellerProductSalesMap(int $sellerId): array

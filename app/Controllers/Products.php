@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Helpers\AuthHelper;
+use App\Helpers\PathHelper;
 use App\Models\CategoryModel;
 use App\Models\SubcategoryModel;
 
@@ -76,16 +78,7 @@ class Products extends BaseController
 
     private function ensureSellerAccess()
     {
-        if (!$this->session->get('isLoggedIn')) {
-            return redirect()->to('/auth/login');
-        }
-
-        $role = strtolower(trim((string) ($this->session->get('role') ?? 'buyer')));
-        if ($role !== 'seller') {
-            return redirect()->to('/home')->with('error', 'Access denied. Seller account required.');
-        }
-
-        return null;
+        return AuthHelper::ensureSellerAccess();
     }
 
     private function validateUploadedAssetFile(\CodeIgniter\HTTP\Files\UploadedFile $file): ?string
@@ -764,49 +757,7 @@ class Products extends BaseController
 
     private function parsePathCollection(string $rawValue): array
     {
-        $rawValue = trim($rawValue);
-        if ($rawValue === '') {
-            return [];
-        }
-
-        $candidates = [];
-        $decoded = json_decode($rawValue, true);
-        if (is_array($decoded)) {
-            $candidates = array_map(static fn($value): string => trim((string) $value), $decoded);
-        } elseif (is_string($decoded)) {
-            $candidates = [trim($decoded)];
-        } else {
-            $candidates = [trim($rawValue)];
-        }
-
-        $normalized = [];
-        foreach ($candidates as $candidate) {
-            $candidate = str_replace('\\/', '/', trim($candidate, " \t\n\r\0\x0B\"'"));
-            if ($candidate === '') {
-                continue;
-            }
-
-            if (str_starts_with($candidate, 'http://') || str_starts_with($candidate, 'https://') || str_starts_with($candidate, 'uploads/')) {
-                $normalized[] = $candidate;
-                continue;
-            }
-
-            $uploadPos = strpos($candidate, 'uploads/');
-            if ($uploadPos !== false) {
-                $normalized[] = substr($candidate, $uploadPos);
-            }
-        }
-
-        if ($normalized === [] && preg_match_all('/(?:https?:\/\/[^\s"\']+|uploads\/[A-Za-z0-9_\-\.\/]+)/i', $rawValue, $matches)) {
-            foreach ($matches[0] as $match) {
-                $match = str_replace('\\/', '/', trim((string) $match));
-                if ($match !== '') {
-                    $normalized[] = $match;
-                }
-            }
-        }
-
-        return array_values(array_unique(array_filter($normalized)));
+        return PathHelper::parsePathCollection($rawValue);
     }
 
     private function extractUploadFileNames(array $uploadedFiles): array

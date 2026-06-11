@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Controllers;
+
+use App\Helpers\PathHelper;
 use App\Models\CategoryModel;
 use App\Models\SubcategoryModel;
 use App\Models\ProductModel;
@@ -551,25 +553,7 @@ class Home extends BaseController
 
     private function extractPathCollection(string $rawPath): array
     {
-        $rawPath = trim($rawPath);
-        if ($rawPath === '') {
-            return [];
-        }
-
-        $decoded = json_decode($rawPath, true);
-        if (is_array($decoded)) {
-            $paths = [];
-            foreach ($decoded as $path) {
-                $path = trim((string) $path);
-                if ($path !== '') {
-                    $paths[] = $path;
-                }
-            }
-
-            return $paths;
-        }
-
-        return [$rawPath];
+        return PathHelper::parsePathCollection($rawPath);
     }
 
     /**

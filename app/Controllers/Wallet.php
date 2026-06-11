@@ -2,46 +2,30 @@
 
 namespace App\Controllers;
 
+use App\Helpers\AuthHelper;
+use App\Helpers\OrderStatusHelper;
+use App\Helpers\PathHelper;
+
 class Wallet extends BaseController
 {
     private function currentSellerId(): int
     {
-        return (int) (session()->get('userId') ?? session()->get('user_id') ?? 0);
+        return AuthHelper::currentUserId();
     }
 
     private function isRefundLikeStatus(string $status): bool
     {
-        return in_array($status, ['refunded', 'returned', 'cancelled'], true);
+        return OrderStatusHelper::isRefunded($status);
     }
 
     private function isCompletedLikeStatus(string $status): bool
     {
-        return in_array($status, ['completed', 'delivered', 'paid', 'success', 'succeeded'], true);
+        return OrderStatusHelper::isCompleted($status);
     }
 
     private function resolvePreviewThumbnail(string $previewPath): string
     {
-        $raw = trim($previewPath);
-        if ($raw === '') {
-            return '';
-        }
-
-        $decoded = json_decode($raw, true);
-        if (is_array($decoded) && !empty($decoded)) {
-            $last = end($decoded);
-            $raw = is_string($last) ? $last : '';
-        }
-
-        $raw = str_replace('\\/', '/', trim($raw));
-        if ($raw === '') {
-            return '';
-        }
-
-        if (preg_match('/^https?:\/\//i', $raw)) {
-            return $raw;
-        }
-
-        return base_url(ltrim($raw, '/'));
+        return PathHelper::resolvePreviewThumbnail($previewPath);
     }
 
     private function getSellerSalesData(int $sellerId): array
